@@ -6,20 +6,29 @@ import java.util.List;
 /**
  * Action choisie par un joueur, humain ou bot.
  *
- * @param accusation vrai pour accuser, faux pour poser des cartes
- * @param cartes     cartes à poser (liste vide pour une accusation)
+ * @param action ce que le joueur veut faire
+ * @param cartes cartes à poser (liste vide pour les autres actions)
  */
-public record DecisionTour(boolean accusation, List<Carte> cartes) {
+public record DecisionTour(Action action, List<Carte> cartes) {
+
+    /** Actions possibles pendant un tour. */
+    public enum Action {
+        POSER, ACCUSER, DEVILS_DEAL
+    }
 
     public DecisionTour {
         cartes = List.copyOf(cartes);
     }
 
-    public static DecisionTour accuser() {
-        return new DecisionTour(true, List.of());
+    public static DecisionTour poser(List<Carte> cartes) {
+        return new DecisionTour(Action.POSER, cartes);
     }
 
-    public static DecisionTour poser(List<Carte> cartes) {
-        return new DecisionTour(false, cartes);
+    public static DecisionTour accuser() {
+        return new DecisionTour(Action.ACCUSER, List.of());
+    }
+
+    public static DecisionTour devilsDeal() {
+        return new DecisionTour(Action.DEVILS_DEAL, List.of());
     }
 }

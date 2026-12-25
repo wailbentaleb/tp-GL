@@ -21,6 +21,9 @@ abstract class StrategieBase implements StrategieIA {
 
     @Override
     public final DecisionTour deciderAction(InfosTour infos) {
+        if (infos.peutDevilsDeal() && veutDevilsDeal(infos)) {
+            return DecisionTour.devilsDeal();
+        }
         if (infos.peutAccuser() && veutAccuser(infos)) {
             return DecisionTour.accuser();
         }
@@ -29,6 +32,9 @@ abstract class StrategieBase implements StrategieIA {
 
     /** Appelée seulement quand un pli peut être accusé. */
     protected abstract boolean veutAccuser(InfosTour infos);
+
+    /** Appelée seulement quand un Devil's Deal est possible. */
+    protected abstract boolean veutDevilsDeal(InfosTour infos);
 
     /** @return de 1 à 3 cartes de la main */
     protected abstract List<Carte> choisirCartes(InfosTour infos);
@@ -62,6 +68,23 @@ abstract class StrategieBase implements StrategieIA {
      * Loi hypergéométrique : ses cartes sont tirées parmi toutes celles que le bot ne connaît pas.
      */
     static double probabiliteHonnete(InfosTour infos) {
+        return probabiliteAuMoins(infos, infos.tailleDernierPli(),
+                infos.cartesRestantesAuteur() + infos.tailleDernierPli());
+    }
+
+    /**
+     * Probabilité que les autres joueurs aient eu, ensemble, assez de cartes valides pour que
+     * toutes leurs cartes visées par le Devil's Deal soient honnêtes.
+     */
+    static double probabiliteTableHonnete(InfosTour infos) {
+        int cartesDesAutres = infos.joueurs().stream()
+                .mapToInt(InfosTour.EtatJoueur::nbCartes).sum() - infos.main().size();
+        return probabiliteAuMoins(infos, infos.cartesDevilsDeal(),
+                infos.cartesDevilsDeal() + cartesDesAutres);
+    }
+
+    /** Probabilité d'avoir au moins {@code voulues} cartes valides parmi {@code tirees} inconnues. */
+    private static double probabiliteAuMoins(InfosTour infos, int voulues, int tirees) {
         List<Carte> connues = new ArrayList<>(infos.main());
         connues.addAll(infos.cartesPosees());
         int validesConnues = (int) connues.stream()
@@ -69,14 +92,13 @@ abstract class StrategieBase implements StrategieIA {
 
         int inconnues = TAILLE_PAQUET - connues.size();
         int validesInconnues = CARTES_VALIDES - validesConnues;
-        int mainAuteur = infos.cartesRestantesAuteur() + infos.tailleDernierPli();
 
         double favorables = 0;
-        for (int k = infos.tailleDernierPli(); k <= mainAuteur; k++) {
+        for (int k = voulues; k <= tirees; k++) {
             favorables += combinaisons(validesInconnues, k)
-                    * combinaisons(inconnues - validesInconnues, mainAuteur - k);
+                    * combinaisons(inconnues - validesInconnues, tirees - k);
         }
-        return favorables / combinaisons(inconnues, mainAuteur);
+        return favorables / combinaisons(inconnues, tirees);
     }
 
     private static double combinaisons(int n, int k) {

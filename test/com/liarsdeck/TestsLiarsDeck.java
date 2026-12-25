@@ -47,6 +47,10 @@ public final class TestsLiarsDeck {
         tester("Accusation injustifiée : l'accusateur tire", () -> accusation(true));
         tester("Coups illégaux refusés", TestsLiarsDeck::coupsIllegaux);
         tester("Cartes épuisées : mélange et 3 nouvelles cartes", TestsLiarsDeck::cartesEpuisees);
+        tester("Devil's Deal gagné : tous les autres tirent", () -> devilsDeal(true, false));
+        tester("Devil's Deal perdu : deux tirs de suite", () -> devilsDeal(false, false));
+        tester("Devil's Deal : son propre mensonge ne compte pas", () -> devilsDeal(false, true));
+        tester("Devil's Deal perdu : pas de second tir après une mort", TestsLiarsDeck::devilsDealMortel);
         tester("Mort de l'humain : fin de partie", TestsLiarsDeck::mortHumain);
         tester("Stratégie : le bot devient prudent après 3 clics", TestsLiarsDeck::changementStrategie);
         tester("Stratégies : 2000 parties de bots se terminent", TestsLiarsDeck::simulation);
@@ -155,6 +159,69 @@ public final class TestsLiarsDeck {
         verifier(!partie.peutAccuser(), "la table est vide");
     }
 
+    /** Pose une carte par joueur, valide ou non selon le scénario ; null si les mains ne le permettent pas. */
+    private static Partie tourDeTable(int graine, int chambre, boolean autreMent, boolean appelantMent) {
+        Partie partie = new Partie(joueurs(4, chambre), new Random(graine));
+        partie.demarrer();
+        for (int i = 0; i < 4; i++) {
+            verifier(!partie.peutDevilsDeal(), "impossible avant 4 cartes");
+            boolean valide = !(i == 0 && appelantMent || i == 2 && autreMent);
+            Rang cible = partie.getInfosTour().cible();
+            var carte = partie.getInfosTour().main().stream()
+                    .filter(c -> c.estValidePour(cible) == valide).findFirst();
+            if (carte.isEmpty()) {
+                return null;
+            }
+            partie.jouerCartes(List.of(carte.get()));
+        }
+        return partie;
+    }
+
+    private static Partie trouverTour(int chambre, boolean autreMent, boolean appelantMent) {
+        for (int graine = 0; graine < 1000; graine++) {
+            Partie partie = tourDeTable(graine, chambre, autreMent, appelantMent);
+            if (partie != null) {
+                return partie;
+            }
+        }
+        throw new AssertionError("aucune graine utilisable");
+    }
+
+    private static void devilsDeal(boolean autreMent, boolean appelantMent) {
+        Partie partie = trouverTour(5, autreMent, appelantMent);
+        List<EvenementJeu.TirBarillet> tirs = new ArrayList<>();
+        partie.ajouterObservateur(e -> {
+            if (e instanceof EvenementJeu.TirBarillet tir) {
+                tirs.add(tir);
+            }
+        });
+        Joueur appelant = partie.getJoueurCourant();
+        partie.devilsDeal();
+        if (autreMent) {
+            verifier(appelant.getTirs() == 0 && tirs.size() == 3
+                    && tirs.stream().map(EvenementJeu.TirBarillet::joueur).distinct().count() == 3,
+                    "les trois autres tirent une fois : " + tirs);
+        } else {
+            verifier(appelant.getTirs() == 2 && tirs.size() == 2, "deux tirs : " + tirs);
+        }
+        verifier(partie.getJoueurCourant() == appelant, "l'appelant commence la manche suivante");
+        verifier(partie.getInfosTour().main().size() == 3, "nouvelle manche distribuée");
+        refuse(partie::devilsDeal);
+    }
+
+    private static void devilsDealMortel() {
+        Partie partie = trouverTour(0, false, false);
+        Joueur appelant = partie.getJoueurCourant();
+        partie.devilsDeal();
+        verifier(!appelant.estVivant() && appelant.getTirs() == 1, "un seul tir");
+        verifier(partie.getJoueurCourant().estVivant(), "le prochain vivant commence");
+
+        Partie gagnee = trouverTour(0, true, false);
+        Joueur gagnant = gagnee.getJoueurCourant();
+        gagnee.devilsDeal();
+        verifier(gagnee.estTerminee() && gagnant.estVivant(), "seul survivant : partie finie");
+    }
+
     private static void mortHumain() {
         for (int graine = 0; graine < 500; graine++) {
             List<Joueur> table = joueurs(4, 0);
@@ -206,11 +273,13 @@ public final class TestsLiarsDeck {
                 verifier(++tours < 10000, "partie sans fin, graine " + graine);
                 BotIA bot = (BotIA) partie.getJoueurCourant();
                 DecisionTour decision = bot.choisirAction(partie.getInfosTour());
-                if (decision.accusation()) {
-                    accusations[liste.indexOf(bot)]++;
-                    partie.accuser();
-                } else {
-                    partie.jouerCartes(decision.cartes());
+                switch (decision.action()) {
+                    case POSER -> partie.jouerCartes(decision.cartes());
+                    case ACCUSER -> {
+                        accusations[liste.indexOf(bot)]++;
+                        partie.accuser();
+                    }
+                    case DEVILS_DEAL -> partie.devilsDeal();
                 }
             }
             for (int i = 0; i < 3; i++) {
@@ -244,7 +313,7 @@ public final class TestsLiarsDeck {
         Path dossier = Files.createTempDirectory("liarsdeck");
         GestionnaireScores.getInstance().setFichier(dossier.resolve("scores.csv"));
         // Le mélange de saisies valides et invalides finit toujours par terminer la partie.
-        String saisie = "abc\n9\n3\ndean\n3\nWail\n0\n1\n" + "\n0\n1 1\n1 2 3 4\n99\n1\nl\nx\n".repeat(400);
+        String saisie = "abc\n9\n3\ndean\n3\nWail\n0\n1\n" + "\n0\n1 1\n1 2 3 4\n99\n1\nd\nl\nx\n".repeat(400);
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         new ControleurJeu(
                 new VueConsole(new ByteArrayInputStream(saisie.getBytes(StandardCharsets.UTF_8)),

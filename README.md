@@ -35,10 +35,15 @@ La console est l'interface livrée. Le contrôleur ne dépend que de l'interface
 - **Manche :** une carte cible (roi, dame ou as) est tirée au hasard et chaque joueur vivant reçoit 3 cartes.
 - **Tour :** le joueur choisit une action :
   1. poser de 1 à 3 cartes face cachée, censées correspondre à la carte cible (bluff autorisé) ;
-  2. accuser (« LIAR! ») l'auteur du **dernier pli**, si c'est un autre joueur.
+  2. accuser (« LIAR! ») l'auteur du **dernier pli**, si c'est un autre joueur ;
+  3. lancer un **Devil's Deal**, dès que 4 cartes ont été posées sur la même carte cible.
 - **Accusation :** le dernier pli est révélé.
   - Toutes les cartes sont valides : l'accusateur tire sur son propre barillet.
   - Au moins une carte est fausse : l'auteur du pli tire sur son propre barillet.
+- **Devil's Deal :** les 4 dernières cartes posées sont révélées.
+  - Un autre joueur a menti : tous les joueurs vivants tirent, sauf celui qui a appelé.
+  - Personne d'autre n'a menti : celui qui a appelé tire deux fois de suite.
+  - Ses propres mensonges ne comptent pas, sinon il gagnerait à coup sûr. Il commence la manche suivante s'il est vivant.
 - **Barillet :** 6 chambres, 1 balle placée au hasard en début de partie, jamais remélangé. Le risque augmente à chaque tir et le sixième est forcément mortel.
 - **Nouvelle manche :** le paquet est mélangé et redistribué après chaque tir. Le tireur joue en premier ; s'il est mort, c'est le prochain joueur vivant.
 - **Main vide :** un joueur sans cartes ne joue plus pendant la manche, mais son pli reste accusable tant que personne n'a joué après lui.
@@ -51,11 +56,12 @@ La console est l'interface livrée. Le contrôleur ne dépend que de l'interface
 | :--- | :--- | :--- |
 | **BF-01** | Menu principal | Nouvelle partie, classement, paramètres (pseudo, délai d'affichage), quitter. |
 | **BF-02** | Gestion d'une partie | Distribution, enchaînement des manches et des tours, fin de partie, proposition de rejouer. |
-| **BF-03** | Tour de l'humain | Affichage de sa main, choix de 1 à 3 cartes ou accusation, saisies invalides refusées sans crash. |
+| **BF-03** | Tour de l'humain | Affichage de sa main, choix de 1 à 3 cartes, accusation ou Devil's Deal, saisies invalides refusées sans crash. |
 | **BF-04** | Tour des bots | Décision autonome selon la stratégie du bot, sans accès aux cartes cachées. |
 | **BF-05** | Affichage des événements | Carte cible, plis, accusations, révélations, tirs (CLICK/BANG), redistribution. |
 | **BF-06** | Journal | Enregistrement horodaté des événements dans `data/history.txt`. |
 | **BF-07** | Classement | Victoires et parties jouées de chaque pseudo dans `data/scores.csv`. |
+| **BF-08** | Devil's Deal | Révélation des 4 dernières cartes et tirs collectifs, ou double tir. |
 
 ---
 
@@ -73,7 +79,7 @@ Déroulement d'un tour :
 
 1. `ControleurJeu` demande à `Partie` le joueur courant et ses `InfosTour`.
 2. Il obtient une `DecisionTour` du bot, ou de l'humain par la vue.
-3. Il appelle `jouerCartes()` ou `accuser()` sur `Partie`.
+3. Il appelle `jouerCartes()`, `accuser()` ou `devilsDeal()` sur `Partie`.
 4. `Partie` applique les règles et notifie ses observateurs (`VueConsole`, `JournalFichier`).
 
 ### 3.2 Arborescence
@@ -114,11 +120,11 @@ tp-GL/
 
 Les stratégies reçoivent un objet `InfosTour`, qui contient uniquement ce qu'un vrai joueur verrait. Le contenu du dernier pli n'y figure pas.
 
-| Bot | Stratégie | Pose | Accuse |
-| :--- | :--- | :--- | :--- |
-| **Sam** | Prudente | Honnête si possible, sinon bluffe avec 1 carte | Si la probabilité que le pli soit honnête est inférieure à 30 % |
-| **Jester** | Bluffeuse | Bluffe 60 % du temps avec 1 à 3 cartes | 20 % du temps, à l'instinct |
-| **Dean** | Calculatrice | Honnête si possible, sinon bluffe avec 1 carte | Si cette probabilité est inférieure à 45 % |
+| Bot | Stratégie | Pose | Accuse | Devil's Deal |
+| :--- | :--- | :--- | :--- | :--- |
+| **Sam** | Prudente | Honnête si possible, sinon bluffe avec 1 carte | Si la probabilité que le pli soit honnête est inférieure à 30 % | Si la probabilité que les autres soient honnêtes est inférieure à 40 % |
+| **Jester** | Bluffeuse | Bluffe 60 % du temps avec 1 à 3 cartes | 20 % du temps, à l'instinct | 15 % du temps |
+| **Dean** | Calculatrice | Honnête si possible, sinon bluffe avec 1 carte | Si cette probabilité est inférieure à 45 % | Si cette probabilité est inférieure à 60 % |
 
 La probabilité est celle que l'auteur ait reçu assez de cartes valides pour remplir son pli (loi hypergéométrique), compte tenu des cartes que le bot connaît.
 
@@ -176,6 +182,8 @@ classDiagram
             PliPose
             Accusation
             PliRevele
+            DevilsDealAppele
+            DevilsDealRevele
             CartesEpuisees
             TirBarillet
             PartieTerminee
@@ -191,8 +199,10 @@ classDiagram
             +demarrer() void
             +jouerCartes(List~Carte~) void
             +accuser() void
+            +devilsDeal() void
             +estTerminee() boolean
             +peutAccuser() boolean
+            +peutDevilsDeal() boolean
             +getJoueurCourant() Joueur
             +getInfosTour() InfosTour
         }
@@ -204,6 +214,7 @@ classDiagram
             +nouvelleManche(Rang) void
             +poserPli(Joueur, LotCartes) void
             +dernierPliHonnete() boolean
+            +dernieresCartes(int) List~Carte~
         }
     }
 
@@ -269,6 +280,7 @@ classDiagram
         class StrategieBase {
             <<abstract>>
             #veutAccuser(InfosTour)* boolean
+            #veutDevilsDeal(InfosTour)* boolean
             #choisirCartes(InfosTour)* List~Carte~
         }
         class StrategiePrudente

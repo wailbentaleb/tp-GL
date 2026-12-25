@@ -20,6 +20,9 @@ public class Partie extends SujetObservable {
 
     public static final int CARTES_PAR_JOUEUR = 3;
     public static final int MAX_CARTES_PAR_PLI = 3;
+    /** Nombre de cartes retournées par un Devil's Deal. */
+    public static final int CARTES_DEVILS_DEAL = 4;
+    private static final int TIRS_DEVILS_DEAL_PERDU = 2;
     private static final int MIN_JOUEURS = 2;
     private static final int MAX_JOUEURS = 4;
 
@@ -102,14 +105,68 @@ public class Partie extends SujetObservable {
                 table.getDernierPli().getCartes().stream().map(Carte::getRang).toList(),
                 table.getCarteCible(), honnete));
 
-        faireTirer(honnete ? accusateur : accuse);
+        Joueur perdant = honnete ? accusateur : accuse;
+        tirer(perdant);
+        terminerManche(perdant);
     }
 
-    private void faireTirer(Joueur perdant) {
-        boolean mortel = perdant.tirerBarillet();
-        notifierObservateurs(new EvenementJeu.TirBarillet(
-                perdant.getNom(), perdant.getTirs(), mortel));
+    /**
+     * Le joueur courant lance un Devil's Deal : les 4 dernières cartes de la manche sont retournées.
+     * Si un autre joueur a menti, tous les autres tirent une fois. Sinon, celui qui a appelé tire
+     * deux fois de suite. Ses propres mensonges ne comptent pas, sinon il gagnerait à coup sûr.
+     *
+     * @throws IllegalStateException si la pile a moins de 4 cartes ou n'en contient aucune d'un autre
+     */
+    public void devilsDeal() {
+        verifierEnCours();
+        if (!peutDevilsDeal()) {
+            throw new IllegalStateException("Devil's Deal impossible pour le moment");
+        }
+        Joueur appelant = getJoueurCourant();
+        notifierObservateurs(new EvenementJeu.DevilsDealAppele(appelant.getNom()));
 
+        boolean mensonge = cartesDesAutres().stream()
+                .anyMatch(c -> !c.estValidePour(table.getCarteCible()));
+        notifierObservateurs(new EvenementJeu.DevilsDealRevele(appelant.getNom(),
+                table.dernieresCartes(CARTES_DEVILS_DEAL).stream()
+                        .map(c -> new EvenementJeu.CarteRevelee(auteurDe(c).getNom(), c.getRang(),
+                                c.estValidePour(table.getCarteCible())))
+                        .toList(), mensonge));
+
+        if (mensonge) {
+            joueurs.stream().filter(j -> j != appelant && j.estVivant()).forEach(this::tirer);
+        } else {
+            for (int i = 0; i < TIRS_DEVILS_DEAL_PERDU && appelant.estVivant(); i++) {
+                tirer(appelant);
+            }
+        }
+        terminerManche(appelant);
+    }
+
+    /** @return vrai si la manche compte au moins 4 cartes posées, dont une visée d'un autre joueur */
+    public boolean peutDevilsDeal() {
+        return table.getPile().compter() >= CARTES_DEVILS_DEAL && !cartesDesAutres().isEmpty();
+    }
+
+    /** @return parmi les 4 dernières cartes posées, celles des autres joueurs */
+    private List<Carte> cartesDesAutres() {
+        return table.dernieresCartes(CARTES_DEVILS_DEAL).stream()
+                .filter(c -> auteurDe(c) != getJoueurCourant()).toList();
+    }
+
+    private Joueur auteurDe(Carte carte) {
+        return joueurs.stream().filter(j -> j.getCartesPosees().contains(carte))
+                .findFirst().orElseThrow();
+    }
+
+    private void tirer(Joueur joueur) {
+        boolean mortel = joueur.tirerBarillet();
+        notifierObservateurs(new EvenementJeu.TirBarillet(
+                joueur.getNom(), joueur.getTirs(), mortel));
+    }
+
+    /** Termine la partie, ou lance une manche commencée par ce joueur ou le prochain vivant. */
+    private void terminerManche(Joueur premier) {
         if (estTerminee()) {
             Joueur concerne = joueurs.stream().filter(Joueur::estHumain).findFirst()
                     .orElseGet(this::premierVivant);
@@ -117,7 +174,7 @@ public class Partie extends SujetObservable {
                     concerne.getNom(), concerne.estVivant()));
             return;
         }
-        indiceCourant = joueurs.indexOf(perdant);
+        indiceCourant = joueurs.indexOf(premier);
         while (!getJoueurCourant().estVivant()) {
             avancer();
         }
@@ -166,6 +223,7 @@ public class Partie extends SujetObservable {
                 table.getCarteCible(),
                 pli ? table.getDernierPli().compter() : 0,
                 pli ? table.getAuteurDernierPli().getMain().size() : 0,
+                peutDevilsDeal() ? cartesDesAutres().size() : 0,
                 joueurs.stream().map(j -> new InfosTour.EtatJoueur(
                         j.getNom(), j.estVivant(), j.getMain().size(), j.getTirs())).toList());
     }

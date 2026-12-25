@@ -8,6 +8,7 @@ import java.util.Random;
 public class StrategiePrudente extends StrategieBase {
 
     static final double SEUIL_ACCUSATION = 0.30;
+    static final double SEUIL_DEVILS_DEAL = 0.40;
 
     public StrategiePrudente(Random hasard) {
         super(hasard);
@@ -16,6 +17,11 @@ public class StrategiePrudente extends StrategieBase {
     @Override
     protected boolean veutAccuser(InfosTour infos) {
         return probabiliteHonnete(infos) < SEUIL_ACCUSATION;
+    }
+
+    @Override
+    protected boolean veutDevilsDeal(InfosTour infos) {
+        return probabiliteTableHonnete(infos) < SEUIL_DEVILS_DEAL;
     }
 
     @Override

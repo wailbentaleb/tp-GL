@@ -56,6 +56,11 @@ public class VueConsole implements VueJeu {
                     return DecisionTour.accuser();
                 }
                 afficherErreur("There is no play to call right now.");
+            } else if (saisie.equalsIgnoreCase("d")) {
+                if (infos.peutDevilsDeal()) {
+                    return DecisionTour.devilsDeal();
+                }
+                afficherErreur("Devil's Deal needs at least 4 cards played on this target card.");
             } else {
                 List<Carte> cartes = lireCartes(saisie, infos.main());
                 if (cartes != null) {
@@ -67,9 +72,9 @@ public class VueConsole implements VueJeu {
     }
 
     private static String invite(InfosTour infos) {
-        return infos.peutAccuser()
-                ? "Card numbers to play, or L to call LIAR: "
-                : "Card numbers to play: ";
+        return "Card numbers to play"
+                + (infos.peutAccuser() ? ", L to call LIAR" : "")
+                + (infos.peutDevilsDeal() ? ", D for DEVIL'S DEAL" : "") + ": ";
     }
 
     private void afficherTable(InfosTour infos) {
@@ -180,6 +185,14 @@ public class VueConsole implements VueJeu {
                     e.auteur() + " played: "
                             + e.cartes().stream().map(VueConsole::nom).collect(Collectors.joining(", "))
                             + (e.honnete() ? " -> it was the truth!" : " -> it was a lie!");
+            case EvenementJeu.DevilsDealAppele e ->
+                    "\n" + e.joueur() + " calls a DEVIL'S DEAL! Revealing the last 4 cards...";
+            case EvenementJeu.DevilsDealRevele e ->
+                    e.cartes().stream().map(c -> "  " + c.auteur() + ": " + nom(c.rang())
+                            + (c.valide() ? " (true)" : " (lie)")).collect(Collectors.joining("\n"))
+                            + (e.mensonge()
+                            ? "\nSomeone else lied! Everyone except " + e.joueur() + " must shoot."
+                            : "\nNobody else lied! " + e.joueur() + " must shoot twice.");
             case EvenementJeu.CartesEpuisees e ->
                     "\nAll cards have been played. Shuffling the deck and dealing again.";
             case EvenementJeu.TirBarillet e ->

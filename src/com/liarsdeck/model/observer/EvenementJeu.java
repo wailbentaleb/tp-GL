@@ -30,6 +30,23 @@ public sealed interface EvenementJeu {
             implements EvenementJeu {
     }
 
+    /** Un joueur lance un Devil's Deal. */
+    record DevilsDealAppele(String joueur) implements EvenementJeu {
+    }
+
+    /**
+     * Les dernières cartes de la pile sont retournées.
+     *
+     * @param mensonge vrai si un autre joueur que celui qui a appelé a menti
+     */
+    record DevilsDealRevele(String joueur, List<CarteRevelee> cartes, boolean mensonge)
+            implements EvenementJeu {
+    }
+
+    /** Carte retournée par un Devil's Deal, avec le nom de celui qui l'a posée. */
+    record CarteRevelee(String auteur, Rang rang, boolean valide) {
+    }
+
     /** Toutes les mains sont vides : le paquet va être mélangé et redistribué. */
     record CartesEpuisees() implements EvenementJeu {
     }

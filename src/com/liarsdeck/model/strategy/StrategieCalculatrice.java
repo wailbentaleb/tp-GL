@@ -8,6 +8,7 @@ import java.util.Random;
 public class StrategieCalculatrice extends StrategieBase {
 
     static final double SEUIL_ACCUSATION = 0.45;
+    static final double SEUIL_DEVILS_DEAL = 0.60;
 
     public StrategieCalculatrice(Random hasard) {
         super(hasard);
@@ -16,6 +17,11 @@ public class StrategieCalculatrice extends StrategieBase {
     @Override
     protected boolean veutAccuser(InfosTour infos) {
         return probabiliteHonnete(infos) < SEUIL_ACCUSATION;
+    }
+
+    @Override
+    protected boolean veutDevilsDeal(InfosTour infos) {
+        return probabiliteTableHonnete(infos) < SEUIL_DEVILS_DEAL;
     }
 
     @Override

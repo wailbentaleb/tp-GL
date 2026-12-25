@@ -89,10 +89,10 @@ public class ControleurJeu {
         DecisionTour decision = partie.getJoueurCourant() instanceof BotIA bot
                 ? bot.choisirAction(infos)
                 : vue.demanderAction(infos);
-        if (decision.accusation()) {
-            partie.accuser();
-        } else {
-            partie.jouerCartes(decision.cartes());
+        switch (decision.action()) {
+            case POSER -> partie.jouerCartes(decision.cartes());
+            case ACCUSER -> partie.accuser();
+            case DEVILS_DEAL -> partie.devilsDeal();
         }
     }
 

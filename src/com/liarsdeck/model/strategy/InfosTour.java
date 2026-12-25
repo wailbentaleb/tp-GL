@@ -13,6 +13,7 @@ import java.util.List;
  * @param cible                 carte cible de la manche
  * @param tailleDernierPli      nombre de cartes du dernier pli, 0 s'il ne peut pas être accusé
  * @param cartesRestantesAuteur nombre de cartes encore en main de l'auteur du dernier pli
+ * @param cartesDevilsDeal      cartes des autres joueurs visées par un Devil's Deal, 0 s'il est impossible
  * @param joueurs               état public de tous les joueurs
  */
 public record InfosTour(
@@ -21,6 +22,7 @@ public record InfosTour(
         Rang cible,
         int tailleDernierPli,
         int cartesRestantesAuteur,
+        int cartesDevilsDeal,
         List<EtatJoueur> joueurs) {
 
     /** État visible d'un joueur. */
@@ -36,5 +38,10 @@ public record InfosTour(
     /** @return vrai si un pli peut être accusé */
     public boolean peutAccuser() {
         return tailleDernierPli > 0;
+    }
+
+    /** @return vrai si un Devil's Deal peut être lancé */
+    public boolean peutDevilsDeal() {
+        return cartesDevilsDeal > 0;
     }
 }

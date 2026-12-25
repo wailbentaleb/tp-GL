@@ -9,6 +9,7 @@ public class StrategieBluffeuse extends StrategieBase {
 
     static final double TAUX_BLUFF = 0.60;
     static final double TAUX_ACCUSATION = 0.20;
+    static final double TAUX_DEVILS_DEAL = 0.15;
 
     public StrategieBluffeuse(Random hasard) {
         super(hasard);
@@ -17,6 +18,11 @@ public class StrategieBluffeuse extends StrategieBase {
     @Override
     protected boolean veutAccuser(InfosTour infos) {
         return hasard.nextDouble() < TAUX_ACCUSATION;
+    }
+
+    @Override
+    protected boolean veutDevilsDeal(InfosTour infos) {
+        return hasard.nextDouble() < TAUX_DEVILS_DEAL;
     }
 
     @Override

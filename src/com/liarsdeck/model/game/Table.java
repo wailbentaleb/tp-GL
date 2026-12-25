@@ -1,8 +1,10 @@
 package com.liarsdeck.model.game;
 
+import com.liarsdeck.model.cards.Carte;
 import com.liarsdeck.model.cards.LotCartes;
 import com.liarsdeck.model.cards.Rang;
 import com.liarsdeck.model.player.Joueur;
+import java.util.List;
 
 /** État d'une manche : la carte cible et la pile centrale, faite de plis successifs. */
 public class Table {
@@ -34,6 +36,12 @@ public class Table {
     /** @return vrai si toutes les cartes du dernier pli sont valides */
     public boolean dernierPliHonnete() {
         return dernierPli.estValidePour(carteCible);
+    }
+
+    /** @return au plus {@code nombre} cartes, les dernières posées sur la pile, tous plis confondus */
+    public List<Carte> dernieresCartes(int nombre) {
+        List<Carte> cartes = pile.getCartes();
+        return cartes.subList(Math.max(0, cartes.size() - nombre), cartes.size());
     }
 
     public Rang getCarteCible() {

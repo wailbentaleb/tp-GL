@@ -43,6 +43,10 @@ public class JournalFichier implements Observateur {
             case EvenementJeu.Accusation e -> "CALL " + e.accusateur() + " -> " + e.accuse();
             case EvenementJeu.PliRevele e -> "REVEAL " + e.auteur() + " " + e.cartes()
                     + (e.honnete() ? " truth" : " lie");
+            case EvenementJeu.DevilsDealAppele e -> "DEVIL'S DEAL " + e.joueur();
+            case EvenementJeu.DevilsDealRevele e -> "REVEAL " + e.cartes().stream()
+                    .map(c -> c.auteur() + ":" + c.rang()).toList()
+                    + (e.mensonge() ? " lie" : " truth");
             case EvenementJeu.CartesEpuisees e -> "RESHUFFLE all cards played";
             case EvenementJeu.TirBarillet e -> "SHOT " + e.joueur() + " #" + e.numeroTir()
                     + (e.mortel() ? " BANG" : " CLICK");
