@@ -31,17 +31,17 @@ public class VueConsole implements VueJeu {
     public ChoixMenu demanderChoixMenu() {
         ecran.println();
         ecran.println("=== LIAR'S DECK ===");
-        ecran.println("1. Nouvelle partie");
-        ecran.println("2. Classement");
-        ecran.println("3. Paramètres");
-        ecran.println("4. Quitter");
+        ecran.println("1. New game");
+        ecran.println("2. Leaderboard");
+        ecran.println("3. Settings");
+        ecran.println("4. Quit");
         while (true) {
-            switch (lire("Votre choix : ")) {
+            switch (lire("Your choice: ")) {
                 case "1": return ChoixMenu.NOUVELLE_PARTIE;
                 case "2": return ChoixMenu.CLASSEMENT;
                 case "3": return ChoixMenu.PARAMETRES;
                 case "4": return ChoixMenu.QUITTER;
-                default: afficherErreur("Tapez un chiffre de 1 à 4.");
+                default: afficherErreur("Type a number from 1 to 4.");
             }
         }
     }
@@ -51,41 +51,36 @@ public class VueConsole implements VueJeu {
         afficherTable(infos);
         while (true) {
             String saisie = lire(invite(infos));
-            if (saisie.equalsIgnoreCase("m")) {
+            if (saisie.equalsIgnoreCase("l")) {
                 if (infos.peutAccuser()) {
                     return DecisionTour.accuser();
                 }
-                afficherErreur("Aucun pli à accuser pour le moment.");
-            } else if (infos.accusationObligatoire()) {
-                afficherErreur("Vous êtes le dernier à avoir des cartes : tapez M.");
+                afficherErreur("There is no play to call right now.");
             } else {
                 List<Carte> cartes = lireCartes(saisie, infos.main());
                 if (cartes != null) {
                     return DecisionTour.poser(cartes);
                 }
-                afficherErreur("Tapez de 1 à 3 numéros différents de votre main, ex. : 1 3");
+                afficherErreur("Type 1 to 3 different numbers from your hand, e.g. 1 3");
             }
         }
     }
 
     private static String invite(InfosTour infos) {
-        if (infos.accusationObligatoire()) {
-            return "Accusation obligatoire, tapez M : ";
-        }
         return infos.peutAccuser()
-                ? "Numéros des cartes à poser, ou M pour « MENTEUR ! » : "
-                : "Numéros des cartes à poser : ";
+                ? "Card numbers to play, or L to call LIAR: "
+                : "Card numbers to play: ";
     }
 
     private void afficherTable(InfosTour infos) {
         ecran.println();
-        ecran.println("--- À VOUS DE JOUER --- Carte cible : " + nom(infos.cible()));
+        ecran.println("--- YOUR TURN --- Target card: " + nom(infos.cible()));
         for (InfosTour.EtatJoueur j : infos.joueurs()) {
             ecran.printf("  %-15s %s%n", j.nom(), j.vivant()
-                    ? j.nbCartes() + " carte(s), " + j.tirs() + "/" + Barillet.NB_CHAMBRES + " tirs"
-                    : "éliminé");
+                    ? j.nbCartes() + " card(s), " + j.tirs() + "/" + Barillet.NB_CHAMBRES + " shots"
+                    : "eliminated");
         }
-        StringBuilder main = new StringBuilder("Votre main :");
+        StringBuilder main = new StringBuilder("Your hand:");
         for (int i = 0; i < infos.main().size(); i++) {
             main.append("  [").append(i + 1).append("] ").append(nom(infos.main().get(i).getRang()));
         }
@@ -111,44 +106,44 @@ public class VueConsole implements VueJeu {
     @Override
     public boolean demanderRejouer() {
         while (true) {
-            String saisie = lire("Rejouer ? (o/n) : ").toLowerCase();
-            if (saisie.equals("o") || saisie.equals("n")) {
-                return saisie.equals("o");
+            String saisie = lire("Play again? (y/n): ").toLowerCase();
+            if (saisie.equals("y") || saisie.equals("n")) {
+                return saisie.equals("y");
             }
-            afficherErreur("Tapez o ou n.");
+            afficherErreur("Type y or n.");
         }
     }
 
     @Override
     public String demanderPseudo(String actuel) {
-        String saisie = lire("Pseudo [" + actuel + "] : ");
+        String saisie = lire("Name [" + actuel + "]: ");
         return saisie.isEmpty() ? actuel : saisie;
     }
 
     @Override
     public int demanderDelai(int actuel) {
         while (true) {
-            String saisie = lire("Délai d'affichage en ms [" + actuel + "] : ");
+            String saisie = lire("Display delay in ms [" + actuel + "]: ");
             if (saisie.isEmpty()) {
                 return actuel;
             }
             if (saisie.matches("\\d{1,6}")) {
                 return Integer.parseInt(saisie);
             }
-            afficherErreur("Tapez un nombre entier.");
+            afficherErreur("Type a whole number.");
         }
     }
 
     @Override
     public void afficherClassement(List<Score> scores) {
         ecran.println();
-        ecran.println("=== CLASSEMENT ===");
+        ecran.println("=== LEADERBOARD ===");
         if (scores.isEmpty()) {
-            ecran.println("Aucune partie enregistrée.");
+            ecran.println("No game recorded yet.");
         }
         int place = 1;
         for (Score s : scores) {
-            ecran.printf("%2d. %-15s %d victoire(s) / %d partie(s)%n",
+            ecran.printf("%2d. %-15s %d win(s) / %d game(s)%n",
                     place++, s.pseudo(), s.victoires(), s.partiesJouees());
         }
     }
@@ -172,34 +167,35 @@ public class VueConsole implements VueJeu {
     private static String decrire(EvenementJeu evenement) {
         return switch (evenement) {
             case EvenementJeu.PartieDemarree e ->
-                    "\nLa partie commence : " + String.join(", ", e.joueurs()) + ".";
+                    "\nThe game begins: " + String.join(", ", e.joueurs()) + ".";
             case EvenementJeu.MancheCommencee e ->
-                    "\n##### MANCHE " + e.numero() + " ##### Carte cible : " + nom(e.cible())
-                            + " (" + e.premierJoueur() + " commence)";
+                    "\n##### ROUND " + e.numero() + " ##### Target card: " + nom(e.cible())
+                            + " (" + e.premierJoueur() + " starts)";
             case EvenementJeu.PliPose e ->
-                    "> " + e.joueur() + " pose " + e.nbCartes() + " carte(s), il lui en reste "
-                            + e.cartesRestantes() + ".";
+                    "> " + e.joueur() + " plays " + e.nbCartes() + " card(s), "
+                            + e.cartesRestantes() + " left.";
             case EvenementJeu.Accusation e ->
-                    "\n" + e.accusateur() + (e.obligatoire() ? " est obligé d'accuser " : " accuse ")
-                            + e.accuse() + " : « MENTEUR ! »";
+                    "\n" + e.accusateur() + " calls " + e.accuse() + " a LIAR!";
             case EvenementJeu.PliRevele e ->
-                    "Cartes de " + e.auteur() + " : "
+                    e.auteur() + " played: "
                             + e.cartes().stream().map(VueConsole::nom).collect(Collectors.joining(", "))
-                            + (e.honnete() ? " -> c'était la vérité !" : " -> c'était un mensonge !");
+                            + (e.honnete() ? " -> it was the truth!" : " -> it was a lie!");
+            case EvenementJeu.CartesEpuisees e ->
+                    "\nAll cards have been played. Shuffling the deck and dealing again.";
             case EvenementJeu.TirBarillet e ->
-                    e.joueur() + " presse la détente (tir n°" + e.numeroTir() + ")... "
-                            + (e.mortel() ? "PAN ! Éliminé." : "CLIC. Survivant.");
+                    e.joueur() + " pulls the trigger (shot #" + e.numeroTir() + ")... "
+                            + (e.mortel() ? "BANG! Eliminated." : "CLICK. Still alive.");
             case EvenementJeu.PartieTerminee e -> e.victoire()
-                    ? "\n*** " + e.joueur() + " remporte la partie ! ***"
-                    : "\n*** " + e.joueur() + ", vous êtes éliminé. Partie perdue. ***";
+                    ? "\n*** " + e.joueur() + " wins the game! ***"
+                    : "\n*** " + e.joueur() + ", you are eliminated. Game over. ***";
         };
     }
 
     private static String nom(Rang rang) {
         return switch (rang) {
-            case ROI -> "Roi";
-            case DAME -> "Dame";
-            case AS -> "As";
+            case KING -> "King";
+            case QUEEN -> "Queen";
+            case ACE -> "Ace";
             case JOKER -> "Joker";
         };
     }

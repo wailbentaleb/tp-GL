@@ -14,7 +14,7 @@
 
 ## 1. Présentation de l'application
 
-**Liar's Deck** (inspiré du mode de cartes de *Liar's Bar*) est un jeu de cartes en console, écrit en Java, fondé sur le bluff, la prise de risque et la déduction. Un joueur humain affronte 3 bots.
+**Liar's Deck** (inspiré du mode de cartes de *Liar's Bar*) est un jeu de cartes en console, écrit en Java, fondé sur le bluff, la prise de risque et la déduction. Un joueur humain affronte 3 bots : **Sam**, **Jester** et **Dean**. Le jeu est affiché en anglais.
 
 Le projet illustre :
 
@@ -30,19 +30,19 @@ La console est l'interface livrée. Le contrôleur ne dépend que de l'interface
 
 ### 2.1 Règles du jeu
 
-- **Joueurs :** toujours 1 humain et 3 bots.
-- **Paquet de 20 cartes :** 6 rois, 6 dames, 6 as et 2 jokers. Le joker est toujours valide.
-- **Manche :** une carte cible (roi, dame ou as) est tirée au hasard et chaque joueur vivant reçoit 5 cartes.
+- **Joueurs :** toujours 1 humain et 3 bots (Sam, Jester et Dean).
+- **Paquet de 20 cartes :** 6 rois (*King*), 6 dames (*Queen*), 6 as (*Ace*) et 2 jokers. Le joker est toujours valide.
+- **Manche :** une carte cible (roi, dame ou as) est tirée au hasard et chaque joueur vivant reçoit 3 cartes.
 - **Tour :** le joueur choisit une action :
   1. poser de 1 à 3 cartes face cachée, censées correspondre à la carte cible (bluff autorisé) ;
-  2. accuser « MENTEUR ! » l'auteur du **dernier pli**, s'il y en a un.
+  2. accuser (« LIAR! ») l'auteur du **dernier pli**, si c'est un autre joueur.
 - **Accusation :** le dernier pli est révélé.
   - Toutes les cartes sont valides : l'accusateur tire sur son propre barillet.
   - Au moins une carte est fausse : l'auteur du pli tire sur son propre barillet.
 - **Barillet :** 6 chambres, 1 balle placée au hasard en début de partie, jamais remélangé. Le risque augmente à chaque tir et le sixième est forcément mortel.
-- **Nouvelle manche :** elle commence après chaque tir. Le tireur joue en premier ; s'il est mort, c'est le prochain joueur vivant.
+- **Nouvelle manche :** le paquet est mélangé et redistribué après chaque tir. Le tireur joue en premier ; s'il est mort, c'est le prochain joueur vivant.
 - **Main vide :** un joueur sans cartes ne joue plus pendant la manche, mais son pli reste accusable tant que personne n'a joué après lui.
-- **Anti-blocage :** s'il ne reste qu'un joueur avec des cartes, il est obligé d'accuser.
+- **Cartes épuisées :** si toutes les mains sont vides sans accusation, personne ne tire. Le paquet est mélangé, chaque joueur vivant reçoit 3 nouvelles cartes et le joueur suivant commence.
 - **Fin de partie :** l'humain est éliminé (défaite) ou il est le seul survivant (victoire). Le jeu propose ensuite de rejouer.
 
 ### 2.2 Besoins fonctionnels
@@ -53,8 +53,8 @@ La console est l'interface livrée. Le contrôleur ne dépend que de l'interface
 | **BF-02** | Gestion d'une partie | Distribution, enchaînement des manches et des tours, fin de partie, proposition de rejouer. |
 | **BF-03** | Tour de l'humain | Affichage de sa main, choix de 1 à 3 cartes ou accusation, saisies invalides refusées sans crash. |
 | **BF-04** | Tour des bots | Décision autonome selon la stratégie du bot, sans accès aux cartes cachées. |
-| **BF-05** | Affichage des événements | Carte cible, plis, accusations, révélations, CLIC/PAN. |
-| **BF-06** | Journal | Enregistrement horodaté des événements dans `data/historique.txt`. |
+| **BF-05** | Affichage des événements | Carte cible, plis, accusations, révélations, tirs (CLICK/BANG), redistribution. |
+| **BF-06** | Journal | Enregistrement horodaté des événements dans `data/history.txt`. |
 | **BF-07** | Classement | Victoires et parties jouées de chaque pseudo dans `data/scores.csv`. |
 
 ---
@@ -82,7 +82,7 @@ Déroulement d'un tour :
 tp-GL/
 ├── run.bat                      compile et lance le jeu
 ├── test.bat                     compile et lance les tests
-├── data/                        créé à l'exécution (scores.csv, historique.txt)
+├── data/                        créé à l'exécution (scores.csv, history.txt)
 ├── test/com/liarsdeck/          TestsLiarsDeck
 └── src/com/liarsdeck/
     ├── Main.java
@@ -114,11 +114,11 @@ tp-GL/
 
 Les stratégies reçoivent un objet `InfosTour`, qui contient uniquement ce qu'un vrai joueur verrait. Le contenu du dernier pli n'y figure pas.
 
-| Stratégie | Pose | Accuse |
-| :--- | :--- | :--- |
-| **Prudente** | Honnête si possible, sinon bluffe avec 1 carte | Si la probabilité que le pli soit honnête est inférieure à 10 % |
-| **Bluffeuse** | Bluffe 60 % du temps avec 1 à 3 cartes | 20 % du temps, à l'instinct |
-| **Calculatrice** | Honnête si possible, sinon bluffe avec 1 carte | Si cette probabilité est inférieure à 35 % |
+| Bot | Stratégie | Pose | Accuse |
+| :--- | :--- | :--- | :--- |
+| **Sam** | Prudente | Honnête si possible, sinon bluffe avec 1 carte | Si la probabilité que le pli soit honnête est inférieure à 30 % |
+| **Jester** | Bluffeuse | Bluffe 60 % du temps avec 1 à 3 cartes | 20 % du temps, à l'instinct |
+| **Dean** | Calculatrice | Honnête si possible, sinon bluffe avec 1 carte | Si cette probabilité est inférieure à 45 % |
 
 La probabilité est celle que l'auteur ait reçu assez de cartes valides pour remplir son pli (loi hypergéométrique), compte tenu des cartes que le bot connaît.
 
@@ -176,6 +176,7 @@ classDiagram
             PliPose
             Accusation
             PliRevele
+            CartesEpuisees
             TirBarillet
             PartieTerminee
         }
@@ -191,7 +192,7 @@ classDiagram
             +jouerCartes(List~Carte~) void
             +accuser() void
             +estTerminee() boolean
-            +doitAccuser() boolean
+            +peutAccuser() boolean
             +getJoueurCourant() Joueur
             +getInfosTour() InfosTour
         }
@@ -226,9 +227,9 @@ classDiagram
         }
         class Rang {
             <<enumeration>>
-            ROI
-            DAME
-            AS
+            KING
+            QUEEN
+            ACE
             JOKER
         }
     }
@@ -344,8 +345,8 @@ classDiagram
 ## 4. Stockage
 
 - **En mémoire :** l'état de la partie (`Partie`, `Table`, `Joueur`) et les paramètres (`ConfigurationJeu`).
-- **`data/scores.csv`** (`GestionnaireScores`) : `pseudo,victoires,parties_jouees`. Seuls les humains y figurent et les lignes abîmées sont ignorées.
-- **`data/historique.txt`** (`JournalFichier`) : une ligne horodatée par événement.
+- **`data/scores.csv`** (`GestionnaireScores`) : `player,wins,games_played`. Seuls les humains y figurent et les lignes abîmées sont ignorées.
+- **`data/history.txt`** (`JournalFichier`) : une ligne horodatée par événement.
 
 ---
 

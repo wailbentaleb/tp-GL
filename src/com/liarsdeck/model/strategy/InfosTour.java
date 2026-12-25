@@ -11,9 +11,8 @@ import java.util.List;
  * @param main                  cartes en main du joueur courant
  * @param cartesPosees          cartes que lui-même a posées pendant la manche
  * @param cible                 carte cible de la manche
- * @param tailleDernierPli      nombre de cartes du dernier pli, 0 s'il n'y en a pas
+ * @param tailleDernierPli      nombre de cartes du dernier pli, 0 s'il ne peut pas être accusé
  * @param cartesRestantesAuteur nombre de cartes encore en main de l'auteur du dernier pli
- * @param accusationObligatoire vrai si le joueur est le dernier à avoir des cartes
  * @param joueurs               état public de tous les joueurs
  */
 public record InfosTour(
@@ -22,7 +21,6 @@ public record InfosTour(
         Rang cible,
         int tailleDernierPli,
         int cartesRestantesAuteur,
-        boolean accusationObligatoire,
         List<EtatJoueur> joueurs) {
 
     /** État visible d'un joueur. */

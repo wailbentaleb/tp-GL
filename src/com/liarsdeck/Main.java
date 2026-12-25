@@ -15,7 +15,7 @@ public final class Main {
     public static void main(String[] args) {
         new ControleurJeu(
                 new VueConsole(System.in, System.out),
-                new JournalFichier(Path.of("data", "historique.txt")),
+                new JournalFichier(Path.of("data", "history.txt")),
                 new Random()).lancer();
     }
 }

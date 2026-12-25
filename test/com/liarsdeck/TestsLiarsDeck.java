@@ -46,7 +46,7 @@ public final class TestsLiarsDeck {
         tester("Accusation justifiée : le menteur tire", () -> accusation(false));
         tester("Accusation injustifiée : l'accusateur tire", () -> accusation(true));
         tester("Coups illégaux refusés", TestsLiarsDeck::coupsIllegaux);
-        tester("Anti-blocage : le dernier avec des cartes doit accuser", TestsLiarsDeck::antiBlocage);
+        tester("Cartes épuisées : mélange et 3 nouvelles cartes", TestsLiarsDeck::cartesEpuisees);
         tester("Mort de l'humain : fin de partie", TestsLiarsDeck::mortHumain);
         tester("Stratégie : le bot devient prudent après 3 clics", TestsLiarsDeck::changementStrategie);
         tester("Stratégies : 2000 parties de bots se terminent", TestsLiarsDeck::simulation);
@@ -58,12 +58,12 @@ public final class TestsLiarsDeck {
 
     private static void composite() {
         LotCartes pile = new LotCartes();
-        pile.ajouter(new LotCartes(List.of(new Carte(Rang.ROI), new Carte(Rang.JOKER))));
-        pile.ajouter(new LotCartes(List.of(new Carte(Rang.ROI))));
+        pile.ajouter(new LotCartes(List.of(new Carte(Rang.KING), new Carte(Rang.JOKER))));
+        pile.ajouter(new LotCartes(List.of(new Carte(Rang.KING))));
         verifier(pile.compter() == 3, "3 cartes attendues");
-        verifier(pile.estValidePour(Rang.ROI), "pile valide pour ROI");
-        pile.ajouter(new LotCartes(List.of(new Carte(Rang.AS))));
-        verifier(!pile.estValidePour(Rang.ROI), "un as rend la pile invalide");
+        verifier(pile.estValidePour(Rang.KING), "pile valide pour KING");
+        pile.ajouter(new LotCartes(List.of(new Carte(Rang.ACE))));
+        verifier(!pile.estValidePour(Rang.KING), "un as rend la pile invalide");
         verifier(pile.getCartes().size() == 4, "4 cartes à plat");
     }
 
@@ -127,25 +127,32 @@ public final class TestsLiarsDeck {
         refuse(partie::accuser);
         List<Carte> main = partie.getInfosTour().main();
         refuse(() -> partie.jouerCartes(List.of()));
-        refuse(() -> partie.jouerCartes(main.subList(0, 4)));
+        refuse(() -> partie.jouerCartes(
+                List.of(main.get(0), main.get(1), main.get(2), new Carte(Rang.KING))));
         refuse(() -> partie.jouerCartes(List.of(main.get(0), main.get(0))));
-        refuse(() -> partie.jouerCartes(List.of(new Carte(Rang.ROI))));
-        verifier(partie.getInfosTour().main().size() == 5, "la main doit rester intacte");
+        refuse(() -> partie.jouerCartes(List.of(new Carte(Rang.KING))));
+        verifier(partie.getInfosTour().main().size() == 3, "la main doit rester intacte");
     }
 
-    private static void antiBlocage() {
+    private static void cartesEpuisees() {
         Partie partie = new Partie(joueurs(2, 5), new Random(1));
+        List<EvenementJeu> recus = new ArrayList<>();
+        partie.ajouterObservateur(recus::add);
         partie.demarrer();
         Joueur premier = partie.getJoueurCourant();
-        partie.jouerCartes(premier.getMain().subList(0, 3));
-        partie.jouerCartes(partie.getJoueurCourant().getMain().subList(0, 1));
-        verifier(!partie.doitAccuser(), "deux joueurs ont encore des cartes");
         partie.jouerCartes(premier.getMain());
-        verifier(premier.getMain().isEmpty() && partie.doitAccuser(), "accusation obligatoire");
-        List<Carte> reste = partie.getInfosTour().main();
-        refuse(() -> partie.jouerCartes(reste.subList(0, 1)));
-        partie.accuser();
-        verifier(partie.getInfosTour().main().size() == 5, "nouvelle manche distribuée");
+        Joueur second = partie.getJoueurCourant();
+        verifier(second != premier && partie.peutAccuser(), "le second peut accuser");
+        partie.jouerCartes(second.getMain().subList(0, 1));
+        verifier(partie.getJoueurCourant() == second, "seul le second a encore des cartes");
+        verifier(!partie.getInfosTour().peutAccuser(), "on ne s'accuse pas soi-même");
+        refuse(partie::accuser);
+        partie.jouerCartes(second.getMain());
+        verifier(recus.stream().anyMatch(e -> e instanceof EvenementJeu.CartesEpuisees), "événement");
+        verifier(premier.getMain().size() == 3 && second.getMain().size() == 3, "3 cartes chacun");
+        verifier(premier.getTirs() + second.getTirs() == 0, "personne ne tire");
+        verifier(partie.getJoueurCourant() == premier, "le joueur suivant commence");
+        verifier(!partie.peutAccuser(), "la table est vide");
     }
 
     private static void mortHumain() {
@@ -183,7 +190,7 @@ public final class TestsLiarsDeck {
 
     private static void simulation() {
         int[] victoires = new int[3];
-        int[] accusationsLibres = new int[3];
+        int[] accusations = new int[3];
         for (int graine = 0; graine < 2000; graine++) {
             Random hasard = new Random(graine);
             List<Joueur> liste = new ArrayList<>();
@@ -196,13 +203,11 @@ public final class TestsLiarsDeck {
             partie.demarrer();
             int tours = 0;
             while (!partie.estTerminee()) {
-                verifier(++tours < 1000, "partie sans fin, graine " + graine);
+                verifier(++tours < 10000, "partie sans fin, graine " + graine);
                 BotIA bot = (BotIA) partie.getJoueurCourant();
                 DecisionTour decision = bot.choisirAction(partie.getInfosTour());
                 if (decision.accusation()) {
-                    if (!partie.doitAccuser()) {
-                        accusationsLibres[liste.indexOf(bot)]++;
-                    }
+                    accusations[liste.indexOf(bot)]++;
                     partie.accuser();
                 } else {
                     partie.jouerCartes(decision.cartes());
@@ -212,10 +217,10 @@ public final class TestsLiarsDeck {
                 victoires[i] += liste.get(i).estVivant() ? 1 : 0;
             }
         }
-        System.out.printf("   prudent/bluffeur/calculateur : victoires %d/%d/%d, accusations libres %d/%d/%d%n",
+        System.out.printf("   prudent/bluffeur/calculateur : victoires %d/%d/%d, accusations %d/%d/%d%n",
                 victoires[0], victoires[1], victoires[2],
-                accusationsLibres[0], accusationsLibres[1], accusationsLibres[2]);
-        for (int n : accusationsLibres) {
+                accusations[0], accusations[1], accusations[2]);
+        for (int n : accusations) {
             verifier(n > 0, "chaque stratégie doit parfois accuser d'elle-même");
         }
     }
@@ -239,18 +244,18 @@ public final class TestsLiarsDeck {
         Path dossier = Files.createTempDirectory("liarsdeck");
         GestionnaireScores.getInstance().setFichier(dossier.resolve("scores.csv"));
         // Le mélange de saisies valides et invalides finit toujours par terminer la partie.
-        String saisie = "abc\n9\n3\nBot-Calcul\n3\nWail\n0\n1\n" + "\n0\n1 1\n1 2 3 4\n99\n1\nm\nx\n".repeat(400);
+        String saisie = "abc\n9\n3\ndean\n3\nWail\n0\n1\n" + "\n0\n1 1\n1 2 3 4\n99\n1\nl\nx\n".repeat(400);
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         new ControleurJeu(
                 new VueConsole(new ByteArrayInputStream(saisie.getBytes(StandardCharsets.UTF_8)),
                         new PrintStream(sortie, true, StandardCharsets.UTF_8)),
-                new JournalFichier(dossier.resolve("historique.txt")), new Random(7)).lancer();
+                new JournalFichier(dossier.resolve("history.txt")), new Random(7)).lancer();
         String texte = sortie.toString(StandardCharsets.UTF_8);
-        verifier(texte.contains("réservé à un bot"), "pseudo de bot refusé");
-        verifier(texte.contains("Rejouer ?"), "la partie doit se terminer");
+        verifier(texte.contains("reserved for a bot"), "pseudo de bot refusé");
+        verifier(texte.contains("Play again?"), "la partie doit se terminer");
         List<Score> classement = GestionnaireScores.getInstance().chargerClassement();
         verifier(classement.size() == 1 && classement.get(0).pseudo().equals("Wail"), "score enregistré");
-        verifier(Files.readString(dossier.resolve("historique.txt")).contains("FIN Wail"), "journal écrit");
+        verifier(Files.readString(dossier.resolve("history.txt")).contains("END Wail"), "journal écrit");
     }
 
     private static void tester(String nom, Test test) {

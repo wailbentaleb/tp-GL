@@ -4,10 +4,10 @@ import com.liarsdeck.model.cards.Carte;
 import java.util.List;
 import java.util.Random;
 
-/** Joue honnêtement dès que possible et n'accuse que si le pli est presque impossible. */
+/** Joue honnêtement dès que possible et n'accuse que si le pli est peu crédible. */
 public class StrategiePrudente extends StrategieBase {
 
-    static final double SEUIL_ACCUSATION = 0.10;
+    static final double SEUIL_ACCUSATION = 0.30;
 
     public StrategiePrudente(Random hasard) {
         super(hasard);

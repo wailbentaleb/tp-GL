@@ -35,19 +35,19 @@ public class JournalFichier implements Observateur {
 
     private static String decrire(EvenementJeu evenement) {
         return switch (evenement) {
-            case EvenementJeu.PartieDemarree e -> "PARTIE " + String.join(", ", e.joueurs());
-            case EvenementJeu.MancheCommencee e -> "MANCHE " + e.numero() + " cible=" + e.cible()
-                    + " premier=" + e.premierJoueur();
-            case EvenementJeu.PliPose e -> "PLI " + e.joueur() + " pose " + e.nbCartes()
-                    + " carte(s), reste " + e.cartesRestantes();
-            case EvenementJeu.Accusation e -> "ACCUSATION " + e.accusateur() + " -> " + e.accuse()
-                    + (e.obligatoire() ? " (obligatoire)" : "");
-            case EvenementJeu.PliRevele e -> "REVELATION " + e.auteur() + " " + e.cartes()
-                    + (e.honnete() ? " honnête" : " mensonge");
-            case EvenementJeu.TirBarillet e -> "TIR " + e.joueur() + " n°" + e.numeroTir()
-                    + (e.mortel() ? " PAN" : " CLIC");
-            case EvenementJeu.PartieTerminee e -> "FIN " + e.joueur()
-                    + (e.victoire() ? " gagne" : " perd");
+            case EvenementJeu.PartieDemarree e -> "GAME " + String.join(", ", e.joueurs());
+            case EvenementJeu.MancheCommencee e -> "ROUND " + e.numero() + " target=" + e.cible()
+                    + " first=" + e.premierJoueur();
+            case EvenementJeu.PliPose e -> "PLAY " + e.joueur() + " plays " + e.nbCartes()
+                    + " card(s), " + e.cartesRestantes() + " left";
+            case EvenementJeu.Accusation e -> "CALL " + e.accusateur() + " -> " + e.accuse();
+            case EvenementJeu.PliRevele e -> "REVEAL " + e.auteur() + " " + e.cartes()
+                    + (e.honnete() ? " truth" : " lie");
+            case EvenementJeu.CartesEpuisees e -> "RESHUFFLE all cards played";
+            case EvenementJeu.TirBarillet e -> "SHOT " + e.joueur() + " #" + e.numeroTir()
+                    + (e.mortel() ? " BANG" : " CLICK");
+            case EvenementJeu.PartieTerminee e -> "END " + e.joueur()
+                    + (e.victoire() ? " wins" : " loses");
         };
     }
 }

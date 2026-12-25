@@ -18,7 +18,7 @@ import java.util.Random;
  */
 public class Partie extends SujetObservable {
 
-    public static final int CARTES_PAR_JOUEUR = 5;
+    public static final int CARTES_PAR_JOUEUR = 3;
     public static final int MAX_CARTES_PAR_PLI = 3;
     private static final int MIN_JOUEURS = 2;
     private static final int MAX_JOUEURS = 4;
@@ -53,16 +53,14 @@ public class Partie extends SujetObservable {
     }
 
     /**
-     * Le joueur courant pose des cartes face cachée.
+     * Le joueur courant pose des cartes face cachée. Si plus personne n'a de cartes, le paquet
+     * est mélangé et une nouvelle manche commence sans que personne ne tire.
      *
      * @throws IllegalArgumentException si le nombre de cartes est invalide ou si elles ne sont pas en main
-     * @throws IllegalStateException    si la partie n'est pas en cours ou si le joueur doit accuser
+     * @throws IllegalStateException    si la partie n'est pas en cours
      */
     public void jouerCartes(List<Carte> cartes) {
         verifierEnCours();
-        if (doitAccuser()) {
-            throw new IllegalStateException("Le dernier joueur avec des cartes doit accuser");
-        }
         if (cartes.isEmpty() || cartes.size() > MAX_CARTES_PAR_PLI) {
             throw new IllegalArgumentException("Il faut poser de 1 à 3 cartes");
         }
@@ -70,6 +68,14 @@ public class Partie extends SujetObservable {
         table.poserPli(joueur, joueur.poser(cartes));
         notifierObservateurs(new EvenementJeu.PliPose(
                 joueur.getNom(), cartes.size(), joueur.getMain().size()));
+        if (joueurs.stream().noneMatch(this::peutJouer)) {
+            notifierObservateurs(new EvenementJeu.CartesEpuisees());
+            do {
+                avancer();
+            } while (!getJoueurCourant().estVivant());
+            commencerManche();
+            return;
+        }
         do {
             avancer();
         } while (!peutJouer(getJoueurCourant()));
@@ -79,17 +85,17 @@ public class Partie extends SujetObservable {
      * Le joueur courant accuse l'auteur du dernier pli. Le perdant tire sur son barillet,
      * puis une nouvelle manche commence si la partie continue.
      *
-     * @throws IllegalStateException si aucun pli n'a été posé
+     * @throws IllegalStateException si aucun autre joueur n'a posé de pli
      */
     public void accuser() {
         verifierEnCours();
-        if (!table.aUnPli()) {
+        if (!peutAccuser()) {
             throw new IllegalStateException("Aucun pli à accuser");
         }
         Joueur accusateur = getJoueurCourant();
         Joueur accuse = table.getAuteurDernierPli();
         notifierObservateurs(new EvenementJeu.Accusation(
-                accusateur.getNom(), accuse.getNom(), doitAccuser()));
+                accusateur.getNom(), accuse.getNom()));
 
         boolean honnete = table.dernierPliHonnete();
         notifierObservateurs(new EvenementJeu.PliRevele(accuse.getNom(),
@@ -141,9 +147,9 @@ public class Partie extends SujetObservable {
                 || joueurs.stream().filter(Joueur::estVivant).count() == 1;
     }
 
-    /** Règle anti-blocage : vrai si le joueur courant est le seul à avoir encore des cartes. */
-    public boolean doitAccuser() {
-        return table.aUnPli() && joueurs.stream().filter(this::peutJouer).count() == 1;
+    /** @return vrai si le dernier pli existe et a été posé par un autre joueur */
+    public boolean peutAccuser() {
+        return table.aUnPli() && table.getAuteurDernierPli() != getJoueurCourant();
     }
 
     public Joueur getJoueurCourant() {
@@ -153,14 +159,13 @@ public class Partie extends SujetObservable {
     /** @return ce que le joueur courant a le droit de voir */
     public InfosTour getInfosTour() {
         Joueur joueur = getJoueurCourant();
-        boolean pli = table.aUnPli();
+        boolean pli = peutAccuser();
         return new InfosTour(
                 joueur.getMain(),
                 joueur.getCartesPosees(),
                 table.getCarteCible(),
                 pli ? table.getDernierPli().compter() : 0,
                 pli ? table.getAuteurDernierPli().getMain().size() : 0,
-                doitAccuser(),
                 joueurs.stream().map(j -> new InfosTour.EtatJoueur(
                         j.getNom(), j.estVivant(), j.getMain().size(), j.getTirs())).toList());
     }

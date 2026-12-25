@@ -23,7 +23,8 @@ import java.util.Random;
 /** Contrôleur : gère le menu, enchaîne les tours et transmet les décisions au modèle. */
 public class ControleurJeu {
 
-    private static final List<String> NOMS_BOTS = List.of("Bot-Prudent", "Bot-Bluffeur", "Bot-Calcul");
+    /** Sam est prudent, Jester bluffe, Dean calcule. */
+    private static final List<String> NOMS_BOTS = List.of("Sam", "Jester", "Dean");
 
     private final VueJeu vue;
     private final Observateur journal;
@@ -99,7 +100,7 @@ public class ControleurJeu {
         try {
             scores.enregistrerPartie(humain.getNom(), humain.estVivant());
         } catch (IOException e) {
-            vue.afficherErreur("Impossible d'enregistrer le score : " + e.getMessage());
+            vue.afficherErreur("Could not save the score: " + e.getMessage());
         }
     }
 
@@ -107,7 +108,7 @@ public class ControleurJeu {
         try {
             vue.afficherClassement(scores.chargerClassement());
         } catch (IOException e) {
-            vue.afficherErreur("Impossible de lire le classement : " + e.getMessage());
+            vue.afficherErreur("Could not read the leaderboard: " + e.getMessage());
         }
     }
 
@@ -115,7 +116,7 @@ public class ControleurJeu {
         try {
             String pseudo = vue.demanderPseudo(configuration.getPseudo());
             if (NOMS_BOTS.stream().anyMatch(pseudo::equalsIgnoreCase)) {
-                throw new IllegalArgumentException("Ce pseudo est réservé à un bot");
+                throw new IllegalArgumentException("This name is reserved for a bot");
             }
             configuration.setPseudo(pseudo);
             configuration.setDelaiMs(vue.demanderDelai(configuration.getDelaiMs()));

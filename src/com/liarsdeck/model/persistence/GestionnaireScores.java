@@ -10,7 +10,7 @@ import java.util.List;
 /** Patron Singleton : seul point d'accès au fichier des scores. */
 public final class GestionnaireScores {
 
-    private static final String ENTETE = "pseudo,victoires,parties_jouees";
+    private static final String ENTETE = "player,wins,games_played";
     private static final GestionnaireScores INSTANCE = new GestionnaireScores();
 
     private Path fichier = Path.of("data", "scores.csv");

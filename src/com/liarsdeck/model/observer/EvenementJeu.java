@@ -21,13 +21,17 @@ public sealed interface EvenementJeu {
     record PliPose(String joueur, int nbCartes, int cartesRestantes) implements EvenementJeu {
     }
 
-    /** Un joueur crie « MENTEUR ! ». */
-    record Accusation(String accusateur, String accuse, boolean obligatoire) implements EvenementJeu {
+    /** Un joueur crie « LIAR! ». */
+    record Accusation(String accusateur, String accuse) implements EvenementJeu {
     }
 
     /** Le pli accusé est retourné. */
     record PliRevele(String auteur, List<Rang> cartes, Rang cible, boolean honnete)
             implements EvenementJeu {
+    }
+
+    /** Toutes les mains sont vides : le paquet va être mélangé et redistribué. */
+    record CartesEpuisees() implements EvenementJeu {
     }
 
     /** Un joueur a tiré sur lui-même. */

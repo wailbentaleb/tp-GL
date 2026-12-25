@@ -21,7 +21,7 @@ abstract class StrategieBase implements StrategieIA {
 
     @Override
     public final DecisionTour deciderAction(InfosTour infos) {
-        if (infos.accusationObligatoire() || (infos.peutAccuser() && veutAccuser(infos))) {
+        if (infos.peutAccuser() && veutAccuser(infos)) {
             return DecisionTour.accuser();
         }
         return DecisionTour.poser(choisirCartes(infos));

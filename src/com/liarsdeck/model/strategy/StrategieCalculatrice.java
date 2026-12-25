@@ -7,7 +7,7 @@ import java.util.Random;
 /** Accuse dès que la probabilité que le pli soit honnête devient trop faible. */
 public class StrategieCalculatrice extends StrategieBase {
 
-    static final double SEUIL_ACCUSATION = 0.35;
+    static final double SEUIL_ACCUSATION = 0.45;
 
     public StrategieCalculatrice(Random hasard) {
         super(hasard);

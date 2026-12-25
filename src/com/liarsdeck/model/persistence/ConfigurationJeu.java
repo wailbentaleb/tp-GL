@@ -7,7 +7,7 @@ public final class ConfigurationJeu {
 
     private static final ConfigurationJeu INSTANCE = new ConfigurationJeu();
 
-    private String pseudo = "Joueur";
+    private String pseudo = "Player";
     private int delaiMs = 1000;
 
     private ConfigurationJeu() {
@@ -28,7 +28,7 @@ public final class ConfigurationJeu {
     public void setPseudo(String pseudo) {
         if (!pseudo.matches("[\\p{L}\\p{N}_-]{1,15}")) {
             throw new IllegalArgumentException(
-                    "Le pseudo doit contenir de 1 à 15 lettres, chiffres, - ou _");
+                    "The name must have 1 to 15 letters, digits, - or _");
         }
         this.pseudo = pseudo;
     }
@@ -40,7 +40,7 @@ public final class ConfigurationJeu {
     /** @throws IllegalArgumentException si le délai n'est pas entre 0 et {@value #DELAI_MAX_MS} */
     public void setDelaiMs(int delaiMs) {
         if (delaiMs < 0 || delaiMs > DELAI_MAX_MS) {
-            throw new IllegalArgumentException("Le délai doit être entre 0 et " + DELAI_MAX_MS + " ms");
+            throw new IllegalArgumentException("The delay must be between 0 and " + DELAI_MAX_MS + " ms");
         }
         this.delaiMs = delaiMs;
     }
