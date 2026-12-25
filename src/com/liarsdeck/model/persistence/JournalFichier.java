@@ -17,6 +17,7 @@ public class JournalFichier implements Observateur {
 
     private final Path fichier;
 
+    /** @param fichier fichier texte à compléter, créé si besoin */
     public JournalFichier(Path fichier) {
         this.fichier = fichier;
     }

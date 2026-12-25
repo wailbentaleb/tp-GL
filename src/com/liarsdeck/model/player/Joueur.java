@@ -14,6 +14,7 @@ public abstract class Joueur {
     private final LotCartes cartesPosees = new LotCartes();
     private boolean vivant = true;
 
+    /** Crée un joueur vivant, sans cartes. */
     protected Joueur(String nom, Barillet barillet) {
         this.nom = Objects.requireNonNull(nom);
         this.barillet = Objects.requireNonNull(barillet);
@@ -63,10 +64,12 @@ public abstract class Joueur {
         return mortel;
     }
 
+    /** @return le nom affiché */
     public String getNom() {
         return nom;
     }
 
+    /** @return vrai si le joueur n'est pas éliminé */
     public boolean estVivant() {
         return vivant;
     }

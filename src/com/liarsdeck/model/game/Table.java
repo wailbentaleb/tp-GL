@@ -29,6 +29,7 @@ public class Table {
         auteurDernierPli = auteur;
     }
 
+    /** @return vrai si au moins un pli a été posé pendant la manche */
     public boolean aUnPli() {
         return dernierPli != null;
     }
@@ -44,18 +45,22 @@ public class Table {
         return cartes.subList(Math.max(0, cartes.size() - nombre), cartes.size());
     }
 
+    /** @return la carte cible de la manche */
     public Rang getCarteCible() {
         return carteCible;
     }
 
+    /** @return la pile centrale, composée de plis */
     public LotCartes getPile() {
         return pile;
     }
 
+    /** @return le dernier pli posé, ou null */
     public LotCartes getDernierPli() {
         return dernierPli;
     }
 
+    /** @return le joueur qui a posé le dernier pli, ou null */
     public Joueur getAuteurDernierPli() {
         return auteurDernierPli;
     }

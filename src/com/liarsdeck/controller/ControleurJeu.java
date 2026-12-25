@@ -32,6 +32,7 @@ public class ControleurJeu {
     private final ConfigurationJeu configuration = ConfigurationJeu.getInstance();
     private final GestionnaireScores scores = GestionnaireScores.getInstance();
 
+    /** Relie la vue, le journal et la source de hasard. */
     public ControleurJeu(VueJeu vue, Observateur journal, Random hasard) {
         this.vue = vue;
         this.journal = journal;

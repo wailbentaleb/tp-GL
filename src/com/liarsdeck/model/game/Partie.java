@@ -18,7 +18,9 @@ import java.util.Random;
  */
 public class Partie extends SujetObservable {
 
+    /** Nombre de cartes distribuées à chaque joueur par manche. */
     public static final int CARTES_PAR_JOUEUR = 3;
+    /** Nombre maximal de cartes posées en un tour. */
     public static final int MAX_CARTES_PAR_PLI = 3;
     /** Nombre de cartes retournées par un Devil's Deal. */
     public static final int CARTES_DEVILS_DEAL = 4;
@@ -209,6 +211,7 @@ public class Partie extends SujetObservable {
         return table.aUnPli() && table.getAuteurDernierPli() != getJoueurCourant();
     }
 
+    /** @return le joueur dont c'est le tour */
     public Joueur getJoueurCourant() {
         return joueurs.get(indiceCourant);
     }

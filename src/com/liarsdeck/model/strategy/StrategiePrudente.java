@@ -10,6 +10,7 @@ public class StrategiePrudente extends StrategieBase {
     static final double SEUIL_ACCUSATION = 0.30;
     static final double SEUIL_DEVILS_DEAL = 0.40;
 
+    /** @param hasard source de hasard partagée avec la partie */
     public StrategiePrudente(Random hasard) {
         super(hasard);
     }

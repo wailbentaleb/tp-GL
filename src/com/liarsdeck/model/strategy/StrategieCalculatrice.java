@@ -10,6 +10,7 @@ public class StrategieCalculatrice extends StrategieBase {
     static final double SEUIL_ACCUSATION = 0.45;
     static final double SEUIL_DEVILS_DEAL = 0.60;
 
+    /** @param hasard source de hasard partagée avec la partie */
     public StrategieCalculatrice(Random hasard) {
         super(hasard);
     }

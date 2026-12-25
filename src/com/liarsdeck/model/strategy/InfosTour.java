@@ -29,6 +29,7 @@ public record InfosTour(
     public record EtatJoueur(String nom, boolean vivant, int nbCartes, int tirs) {
     }
 
+    /** Copie les listes pour rendre les informations immuables. */
     public InfosTour {
         main = List.copyOf(main);
         cartesPosees = List.copyOf(cartesPosees);

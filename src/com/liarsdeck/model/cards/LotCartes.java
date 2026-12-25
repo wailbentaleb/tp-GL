@@ -68,6 +68,7 @@ public class LotCartes implements ComposantCarte {
         Collections.shuffle(elements, hasard);
     }
 
+    /** @return vrai si le lot ne contient aucune carte */
     public boolean estVide() {
         return compter() == 0;
     }

@@ -41,10 +41,12 @@ public class BotIA extends Joueur {
         return mortel;
     }
 
+    /** Change la personnalité du bot, même en cours de partie. */
     public final void setStrategie(StrategieIA strategie) {
         this.strategie = Objects.requireNonNull(strategie);
     }
 
+    /** @return la stratégie courante */
     public StrategieIA getStrategie() {
         return strategie;
     }

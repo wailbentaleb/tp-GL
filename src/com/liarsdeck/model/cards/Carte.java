@@ -11,10 +11,12 @@ public final class Carte implements ComposantCarte {
 
     private final Rang rang;
 
+    /** @param rang rang de la carte, non nul */
     public Carte(Rang rang) {
         this.rang = Objects.requireNonNull(rang);
     }
 
+    /** @return le rang de la carte */
     public Rang getRang() {
         return rang;
     }

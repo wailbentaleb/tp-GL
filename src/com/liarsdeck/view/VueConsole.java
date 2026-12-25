@@ -22,6 +22,7 @@ public class VueConsole implements VueJeu {
     private final PrintStream ecran;
     private int delaiMs;
 
+    /** Crée une vue qui lit et écrit sur les flux donnés. */
     public VueConsole(InputStream entree, PrintStream sortie) {
         this.clavier = new Scanner(entree, StandardCharsets.UTF_8);
         this.ecran = sortie;

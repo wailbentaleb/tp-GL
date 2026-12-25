@@ -3,6 +3,7 @@ package com.liarsdeck.model.persistence;
 /** Patron Singleton : paramètres de l'application, gardés en mémoire. */
 public final class ConfigurationJeu {
 
+    /** Délai d'affichage maximal, en millisecondes. */
     public static final int DELAI_MAX_MS = 5000;
 
     private static final ConfigurationJeu INSTANCE = new ConfigurationJeu();
@@ -13,10 +14,12 @@ public final class ConfigurationJeu {
     private ConfigurationJeu() {
     }
 
+    /** @return l'instance unique */
     public static ConfigurationJeu getInstance() {
         return INSTANCE;
     }
 
+    /** @return le pseudo du joueur humain */
     public String getPseudo() {
         return pseudo;
     }
@@ -33,6 +36,7 @@ public final class ConfigurationJeu {
         this.pseudo = pseudo;
     }
 
+    /** @return le délai d'affichage en millisecondes */
     public int getDelaiMs() {
         return delaiMs;
     }

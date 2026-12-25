@@ -11,6 +11,7 @@ public class StrategieBluffeuse extends StrategieBase {
     static final double TAUX_ACCUSATION = 0.20;
     static final double TAUX_DEVILS_DEAL = 0.15;
 
+    /** @param hasard source de hasard partagée avec la partie */
     public StrategieBluffeuse(Random hasard) {
         super(hasard);
     }

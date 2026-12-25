@@ -18,6 +18,7 @@ public final class GestionnaireScores {
     private GestionnaireScores() {
     }
 
+    /** @return l'instance unique */
     public static GestionnaireScores getInstance() {
         return INSTANCE;
     }

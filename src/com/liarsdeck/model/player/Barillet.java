@@ -8,6 +8,7 @@ import java.util.Random;
  */
 public class Barillet {
 
+    /** Nombre de chambres du barillet. */
     public static final int NB_CHAMBRES = 6;
 
     private final int chambreBalle;
