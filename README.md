@@ -8,6 +8,8 @@
 - **Équipe :** 4 étudiants
 - **Date limite :** 31/12/2026
 
+> **Pour jouer :** suivre le [tutoriel](#5-tutoriel--lancer-le-jeu-après-avoir-téléchargé-le-zip).
+>
 > Le code est développé sur la branche `dev`, puis fusionné dans `main`.
 
 ---
@@ -40,7 +42,7 @@ La console est l'interface livrée. Le contrôleur ne dépend que de l'interface
 - **Accusation :** le dernier pli est révélé.
   - Toutes les cartes sont valides : l'accusateur tire sur son propre barillet.
   - Au moins une carte est fausse : l'auteur du pli tire sur son propre barillet.
-- **Devil's Deal :** les 4 dernières cartes posées sont révélées.
+- **Devil's Deal :** les 4 dernières cartes posées sont révélées. Chaque joueur n'y a droit qu'**une fois par partie**.
   - Un autre joueur a menti : tous les joueurs vivants tirent, sauf celui qui a appelé.
   - Personne d'autre n'a menti : celui qui a appelé tire deux fois de suite.
   - Ses propres mensonges ne comptent pas, sinon il gagnerait à coup sûr. Il commence la manche suivante s'il est vivant.
@@ -253,6 +255,7 @@ classDiagram
             -LotCartes cartesPosees
             -Barillet barillet
             -boolean vivant
+            -boolean devilsDealUtilise
             +estHumain()* boolean
             +poser(List~Carte~) LotCartes
             +tirerBarillet() boolean
@@ -362,11 +365,34 @@ classDiagram
 
 ---
 
-## 5. Compilation et exécution
+## 5. Tutoriel : lancer le jeu après avoir téléchargé le ZIP
 
-Prérequis : **JDK 21** ou plus récent. Aucune bibliothèque externe.
+1. **Installer Java (une seule fois).** Télécharger le **JDK 21** sur [adoptium.net](https://adoptium.net/temurin/releases/?version=21) et garder l'option « Add to PATH » cochée. Pour vérifier, ouvrir un nouveau terminal et taper `javac -version` : il doit afficher 21 ou plus.
+2. **Télécharger le projet.** En haut de cette page GitHub, cliquer sur **Code**, puis **Download ZIP**.
+3. **Extraire le ZIP.** Clic droit sur le fichier, puis **Extraire tout**. Le jeu ne marche pas si on le lance depuis l'intérieur du ZIP.
+4. **Lancer le jeu.** Ouvrir le dossier extrait et double-cliquer sur **`run.bat`**. Si Windows affiche un avertissement, cliquer sur **Informations complémentaires**, puis **Exécuter quand même**.
 
-Sous Windows, double-cliquer sur `run.bat` pour jouer et lancer `test.bat` pour les tests. Sous Linux ou macOS :
+### Commandes pendant la partie
+
+| Touche | Action |
+| :--- | :--- |
+| `1` ou `1 3` | Poser la carte 1, ou les cartes 1 et 3 |
+| `L` | Accuser le dernier joueur de mentir (LIAR) |
+| `D` | Lancer le Devil's Deal (une fois par partie, après 4 cartes posées) |
+| `Ctrl+C` | Quitter en pleine partie |
+
+Dans le menu, **3. Settings** permet de choisir son nom et la vitesse d'affichage.
+
+### En cas de problème
+
+| Problème | Solution |
+| :--- | :--- |
+| `'javac' is not recognized` ou « n'est pas reconnu » | Le JDK n'est pas installé ou pas dans le PATH : refaire l'étape 1, puis rouvrir le dossier. |
+| La fenêtre se ferme aussitôt | Ouvrir un terminal dans le dossier et taper `.\run.bat` pour lire l'erreur. |
+
+### Tests, Linux et macOS
+
+`test.bat` lance les tests automatiques sous Windows. Sous Linux ou macOS, dans le dossier du projet :
 
 ```bash
 javac -encoding UTF-8 -d out -sourcepath src src/com/liarsdeck/Main.java

@@ -61,7 +61,7 @@ public class VueConsole implements VueJeu {
                 if (infos.peutDevilsDeal()) {
                     return DecisionTour.devilsDeal();
                 }
-                afficherErreur("Devil's Deal needs at least 4 cards played on this target card.");
+                afficherErreur("Devil's Deal: once per game, after 4 cards on this target card.");
             } else {
                 List<Carte> cartes = lireCartes(saisie, infos.main());
                 if (cartes != null) {

@@ -116,8 +116,9 @@ public class Partie extends SujetObservable {
      * Le joueur courant lance un Devil's Deal : les 4 dernières cartes de la manche sont retournées.
      * Si un autre joueur a menti, tous les autres tirent une fois. Sinon, celui qui a appelé tire
      * deux fois de suite. Ses propres mensonges ne comptent pas, sinon il gagnerait à coup sûr.
+     * Chaque joueur ne peut le lancer qu'une fois par partie.
      *
-     * @throws IllegalStateException si la pile a moins de 4 cartes ou n'en contient aucune d'un autre
+     * @throws IllegalStateException si {@link #peutDevilsDeal()} est faux
      */
     public void devilsDeal() {
         verifierEnCours();
@@ -125,6 +126,7 @@ public class Partie extends SujetObservable {
             throw new IllegalStateException("Devil's Deal impossible pour le moment");
         }
         Joueur appelant = getJoueurCourant();
+        appelant.utiliserDevilsDeal();
         notifierObservateurs(new EvenementJeu.DevilsDealAppele(appelant.getNom()));
 
         boolean mensonge = cartesDesAutres().stream()
@@ -145,9 +147,14 @@ public class Partie extends SujetObservable {
         terminerManche(appelant);
     }
 
-    /** @return vrai si la manche compte au moins 4 cartes posées, dont une visée d'un autre joueur */
+    /**
+     * @return vrai si le joueur courant n'a pas encore utilisé son Devil's Deal et si la manche
+     *         compte au moins 4 cartes posées, dont une visée d'un autre joueur
+     */
     public boolean peutDevilsDeal() {
-        return table.getPile().compter() >= CARTES_DEVILS_DEAL && !cartesDesAutres().isEmpty();
+        return !getJoueurCourant().aUtiliseDevilsDeal()
+                && table.getPile().compter() >= CARTES_DEVILS_DEAL
+                && !cartesDesAutres().isEmpty();
     }
 
     /** @return parmi les 4 dernières cartes posées, celles des autres joueurs */

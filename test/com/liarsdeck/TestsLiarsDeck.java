@@ -50,6 +50,7 @@ public final class TestsLiarsDeck {
         tester("Devil's Deal gagné : tous les autres tirent", () -> devilsDeal(true, false));
         tester("Devil's Deal perdu : deux tirs de suite", () -> devilsDeal(false, false));
         tester("Devil's Deal : son propre mensonge ne compte pas", () -> devilsDeal(false, true));
+        tester("Devil's Deal : une seule fois par joueur", TestsLiarsDeck::devilsDealUnique);
         tester("Devil's Deal perdu : pas de second tir après une mort", TestsLiarsDeck::devilsDealMortel);
         tester("Mort de l'humain : fin de partie", TestsLiarsDeck::mortHumain);
         tester("Stratégie : le bot devient prudent après 3 clics", TestsLiarsDeck::changementStrategie);
@@ -207,6 +208,20 @@ public final class TestsLiarsDeck {
         verifier(partie.getJoueurCourant() == appelant, "l'appelant commence la manche suivante");
         verifier(partie.getInfosTour().main().size() == 3, "nouvelle manche distribuée");
         refuse(partie::devilsDeal);
+    }
+
+    private static void devilsDealUnique() {
+        Partie partie = trouverTour(5, true, false);
+        Joueur appelant = partie.getJoueurCourant();
+        partie.devilsDeal();
+        for (int i = 0; i < 4; i++) {
+            partie.jouerCartes(partie.getInfosTour().main().subList(0, 1));
+        }
+        verifier(partie.getJoueurCourant() == appelant, "retour à l'appelant");
+        verifier(!partie.peutDevilsDeal() && !partie.getInfosTour().peutDevilsDeal(), "déjà utilisé");
+        refuse(partie::devilsDeal);
+        partie.jouerCartes(partie.getInfosTour().main().subList(0, 1));
+        verifier(partie.peutDevilsDeal(), "les autres ont encore le leur");
     }
 
     private static void devilsDealMortel() {

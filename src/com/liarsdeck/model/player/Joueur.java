@@ -13,6 +13,7 @@ public abstract class Joueur {
     private final LotCartes main = new LotCartes();
     private final LotCartes cartesPosees = new LotCartes();
     private boolean vivant = true;
+    private boolean devilsDealUtilise = false;
 
     /** Crée un joueur vivant, sans cartes. */
     protected Joueur(String nom, Barillet barillet) {
@@ -62,6 +63,19 @@ public abstract class Joueur {
         boolean mortel = barillet.tirer();
         vivant = !mortel;
         return mortel;
+    }
+
+    /** Consomme le seul Devil's Deal du joueur pour cette partie. */
+    public void utiliserDevilsDeal() {
+        if (devilsDealUtilise) {
+            throw new IllegalStateException(nom + " a déjà utilisé son Devil's Deal");
+        }
+        devilsDealUtilise = true;
+    }
+
+    /** @return vrai si le joueur a déjà lancé un Devil's Deal dans cette partie */
+    public boolean aUtiliseDevilsDeal() {
+        return devilsDealUtilise;
     }
 
     /** @return le nom affiché */
