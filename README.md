@@ -8,359 +8,366 @@
 - **Équipe :** 4 étudiants
 - **Date limite :** 31/12/2026
 
+> Le code est développé sur la branche `dev`, puis fusionné dans `main`.
+
 ---
 
 ## 1. Présentation de l'application
 
-**Liar's Deck** (inspiré du mode de cartes de *Liar's Bar*) est un jeu de cartes stratégique en mode console développé en Java, reposant sur le bluff, la prise de risque et la déduction.
+**Liar's Deck** (inspiré du mode de cartes de *Liar's Bar*) est un jeu de cartes en console, écrit en Java, fondé sur le bluff, la prise de risque et la déduction. Un joueur humain affronte 3 bots.
 
-L'application est conçue pour illustrer rigoureusement :
+Le projet illustre :
 
-- l'**architecture MVC (Modèle – Vue – Contrôleur)** avec séparation stricte des responsabilités ;
-- la mise en œuvre cohérente de **quatre patrons de conception** : **Singleton**, **Stratégie**, **Composition (Composite)** et **Observateur** ;
-- la **persistance des données** en mémoire et sur fichier (`.csv` et `.txt`).
+- l'**architecture MVC** avec séparation stricte des responsabilités ;
+- quatre patrons de conception : **Singleton**, **Stratégie**, **Composition (Composite)** et **Observateur** ;
+- le **stockage** en mémoire et sur fichier (`.csv` et `.txt`).
+
+La console est l'interface livrée. Le contrôleur ne dépend que de l'interface `VueJeu` : une vue Swing peut donc être ajoutée sans modifier le modèle ni le contrôleur.
 
 ---
 
-## 2. Spécification des besoins fonctionnels & Règles du jeu
+## 2. Spécification des besoins
 
-### 2.1 Règles de Liar's Deck (version console)
+### 2.1 Règles du jeu
 
-- **Joueurs :** 4 joueurs par défaut (1 joueur humain + 3 bots IA aux comportements distincts).
-- **Paquet de 20 cartes :**
-  - `6 × ROI`
-  - `6 × DAME`
-  - `6 × AS`
-  - `2 × JOKER` (le Joker est un atout : il compte toujours comme valide quelle que soit la carte cible).
-- **Déroulement d'une manche :**
-  - Une carte cible (`ROI`, `DAME` ou `AS`) est tirée aléatoirement pour la manche.
-  - Chaque joueur encore en vie reçoit 5 cartes.
-  - À son tour, un joueur choisit l'une des deux actions suivantes :
-    1. Poser de **1 à 3 cartes** face cachée en déclarant qu'elles correspondent à la carte cible (bluff autorisé).
-    2. **Accuser « MENTEUR ! »** sur le dernier pli posé (action disponible uniquement si au moins un pli a déjà été joué dans la manche).
-- **Résolution d'une accusation (« MENTEUR ! ») :**
-  - Les cartes du dernier pli sont révélées.
-  - Si **toutes** les cartes sont valides (correspondent à la carte cible ou sont des `JOKER`), l'accusateur a tort et doit tirer sur son propre barillet.
-  - Si **au moins une** carte est fausse, le joueur ayant posé le pli est démasqué et doit tirer sur son propre barillet.
-- **Mécanique du barillet (roulette à 6 chambres) :**
-  - Chaque joueur possède un `Barillet` de 6 chambres contenant 1 balle placée à une position aléatoire en début de partie.
-  - À chaque tir :
-    - **CLIC :** chambre vide → le joueur survit et la chambre avance d'un cran ; une nouvelle manche commence.
-    - **PAN :** la balle est tirée → le joueur est éliminé de la partie ; une nouvelle manche commence avec les survivants.
-- **Règle de fin de main / anti-blocage :**
-  - Un joueur qui vide sa main reste en sécurité hors de la manche courante sans risquer de tirer tant que la manche continue.
-  - Si un seul joueur possède encore des cartes en main (tous les autres survivants ont posé leur dernière carte), ce dernier joueur est **contraint d'accuser « MENTEUR ! »** sur le dernier pli joué afin d'éviter tout blocage de la manche.
-- **Condition de victoire :** le dernier joueur en vie remporte la partie.
+- **Joueurs :** toujours 1 humain et 3 bots.
+- **Paquet de 20 cartes :** 6 rois, 6 dames, 6 as et 2 jokers. Le joker est toujours valide.
+- **Manche :** une carte cible (roi, dame ou as) est tirée au hasard et chaque joueur vivant reçoit 5 cartes.
+- **Tour :** le joueur choisit une action :
+  1. poser de 1 à 3 cartes face cachée, censées correspondre à la carte cible (bluff autorisé) ;
+  2. accuser « MENTEUR ! » l'auteur du **dernier pli**, s'il y en a un.
+- **Accusation :** le dernier pli est révélé.
+  - Toutes les cartes sont valides : l'accusateur tire sur son propre barillet.
+  - Au moins une carte est fausse : l'auteur du pli tire sur son propre barillet.
+- **Barillet :** 6 chambres, 1 balle placée au hasard en début de partie, jamais remélangé. Le risque augmente à chaque tir et le sixième est forcément mortel.
+- **Nouvelle manche :** elle commence après chaque tir. Le tireur joue en premier ; s'il est mort, c'est le prochain joueur vivant.
+- **Main vide :** un joueur sans cartes ne joue plus pendant la manche, mais son pli reste accusable tant que personne n'a joué après lui.
+- **Anti-blocage :** s'il ne reste qu'un joueur avec des cartes, il est obligé d'accuser.
+- **Fin de partie :** l'humain est éliminé (défaite) ou il est le seul survivant (victoire). Le jeu propose ensuite de rejouer.
 
-### 2.2 Besoins fonctionnels principaux
+### 2.2 Besoins fonctionnels
 
-| ID | Besoin fonctionnel | Description |
+| ID | Besoin | Description |
 | :--- | :--- | :--- |
-| **BF-01** | Menu principal console | Lancer une nouvelle partie, consulter le classement, régler les paramètres (ex. nombre de bots/délai d'affichage) ou quitter. |
-| **BF-02** | Gestion d'une partie | Initialisation des joueurs, du paquet de 20 cartes, des barillets et enchaînement des manches jusqu'à un seul survivant. |
-| **BF-03** | Tour du joueur humain | Affichage privé de sa main, sélection de 1 à 3 cartes ou accusation « MENTEUR ! », avec validation stricte des entrées clavier. |
-| **BF-04** | Tour des bots IA | Prise de décision autonome (poser honnêtement, bluffer ou accuser) selon la stratégie assignée au bot. |
-| **BF-05** | Notification temps réel | Affichage console clair des événements de jeu (carte cible, nombre de cartes posées, accusations, révélation des cartes, CLIC/PAN). |
-| **BF-06** | Journalisation de partie | Enregistrement automatique des événements importants dans `data/historique.txt`. |
-| **BF-07** | Classement persistant | Sauvegarde et chargement du palmarès des victoires dans `data/scores.csv`. |
+| **BF-01** | Menu principal | Nouvelle partie, classement, paramètres (pseudo, délai d'affichage), quitter. |
+| **BF-02** | Gestion d'une partie | Distribution, enchaînement des manches et des tours, fin de partie, proposition de rejouer. |
+| **BF-03** | Tour de l'humain | Affichage de sa main, choix de 1 à 3 cartes ou accusation, saisies invalides refusées sans crash. |
+| **BF-04** | Tour des bots | Décision autonome selon la stratégie du bot, sans accès aux cartes cachées. |
+| **BF-05** | Affichage des événements | Carte cible, plis, accusations, révélations, CLIC/PAN. |
+| **BF-06** | Journal | Enregistrement horodaté des événements dans `data/historique.txt`. |
+| **BF-07** | Classement | Victoires et parties jouées de chaque pseudo dans `data/scores.csv`. |
 
 ---
 
-## 3. Architecture MVC et Patrons de Conception
+## 3. Conception
 
-### 3.1 Règle d'or du modèle MVC
+### 3.1 Modèle MVC
 
-- **`model/` (Modèle) :** contient exclusivement la logique métier, l'état du jeu, les cartes, les stratégies IA, les singletons de persistance/configuration et les abstractions d'observation. Aucun `System.out` ni `Scanner` ne doit apparaître dans `model/`.
-- **`view/` (Vue) :** implémente `Observateur`. Reçoit des objets `EvenementJeu` émis par le modèle pour afficher l'état du jeu en console (`VueConsole`) ou écrire les logs (`JournalFichier`).
-- **`controller/` (Contrôleur) :** lit les choix du joueur humain en console, valide le format d'entrée, orchestre le démarrage de la partie et transmet les commandes au Modèle (`Partie`).
+| Couche | Rôle | Interdit |
+| :--- | :--- | :--- |
+| **`model/`** | Règles, état du jeu, stratégies, événements, fichiers. `Partie` refuse les coups illégaux. | Afficher, lire le clavier, connaître la vue ou le contrôleur |
+| **`view/`** | Affiche, rédige les textes et lit les saisies. | Appliquer les règles du jeu |
+| **`controller/`** | Gère le menu, enchaîne les tours, transmet les décisions à `Partie`, enregistre les scores. | Afficher directement |
 
-### 3.2 Arborescence prévue du projet
+Déroulement d'un tour :
+
+1. `ControleurJeu` demande à `Partie` le joueur courant et ses `InfosTour`.
+2. Il obtient une `DecisionTour` du bot, ou de l'humain par la vue.
+3. Il appelle `jouerCartes()` ou `accuser()` sur `Partie`.
+4. `Partie` applique les règles et notifie ses observateurs (`VueConsole`, `JournalFichier`).
+
+### 3.2 Arborescence
 
 ```text
 tp-GL/
-├── README.md
-├── data/
-│   ├── scores.csv                       # Classement persistant (généré à l'exécution)
-│   └── historique.txt                   # Journal détaillé des parties (généré à l'exécution)
-└── src/
-    └── com/
-        └── liarsdeck/
-            ├── Main.java                # Point d'entrée (assemble Modèle, Vues et Contrôleur)
-            ├── model/
-            │   ├── cards/
-            │   │   ├── Rang.java                # Enum : ROI, DAME, AS, JOKER
-            │   │   ├── ComposantCarte.java      # Interface Component (Patron Composition)
-            │   │   ├── Carte.java               # Feuille (Leaf)
-            │   │   └── LotCartes.java           # Composite (main, deck, pli posé)
-            │   ├── strategy/
-            │   │   ├── StrategieIA.java         # Interface Strategy
-            │   │   ├── DecisionTour.java        # Résultat structuré d'une décision IA
-            │   │   ├── StrategiePrudente.java   # Joue honnêtement, accuse peu
-            │   │   ├── StrategieBluffeuse.java  # Bluffe fréquemment
-            │   │   └── StrategieCalculatrice.java # Évalue les probabilités selon les cartes restantes
-            │   ├── observer/
-            │   │   ├── Observateur.java         # Interface Observer personnalisée
-            │   │   ├── SujetObservable.java     # Classe abstraite Subject
-            │   │   └── EvenementJeu.java        # Événement typé envoyé aux observateurs
-            │   ├── persistence/
-            │   │   ├── GestionnaireScores.java  # Singleton : lecture/écriture de scores.csv
-            │   │   └── ConfigurationJeu.java    # Singleton : paramètres globaux du jeu
-            │   ├── player/
-            │   │   ├── Barillet.java            # Roulette 6 chambres, 1 balle
-            │   │   ├── Joueur.java              # Classe abstraite (compose Barillet + LotCartes)
-            │   │   ├── JoueurHumain.java        # Représentation du joueur humain
-            │   │   └── BotIA.java               # Joueur contrôlé par une StrategieIA
-            │   └── game/
-            │       ├── Table.java               # État d'une manche (carte cible, pli précédent)
-            │       └── Partie.java              # Hérite de SujetObservable ; moteur principal
-            ├── view/
-            │   ├── VueConsole.java              # Implémente Observateur (affichage terminal)
-            │   └── JournalFichier.java          # Implémente Observateur (écriture historique.txt)
-            └── controller/
-                └── ControleurJeu.java           # Boucle menu + saisie utilisateur + appels au Modèle
+├── run.bat                      compile et lance le jeu
+├── test.bat                     compile et lance les tests
+├── data/                        créé à l'exécution (scores.csv, historique.txt)
+├── test/com/liarsdeck/          TestsLiarsDeck
+└── src/com/liarsdeck/
+    ├── Main.java
+    ├── model/
+    │   ├── cards/               Rang, ComposantCarte, Carte, LotCartes
+    │   ├── player/              Joueur, JoueurHumain, BotIA, Barillet
+    │   ├── strategy/            StrategieIA, StrategieBase, StrategiePrudente,
+    │   │                        StrategieBluffeuse, StrategieCalculatrice,
+    │   │                        InfosTour, DecisionTour
+    │   ├── observer/            Observateur, SujetObservable, EvenementJeu
+    │   ├── game/                Partie, Table
+    │   └── persistence/         GestionnaireScores, Score, ConfigurationJeu, JournalFichier
+    ├── view/                    VueJeu, VueConsole, ChoixMenu
+    └── controller/              ControleurJeu
 ```
 
-### 3.3 Intégration des 4 Patrons de Conception
+### 3.3 Les quatre patrons
 
-| Patron | Classes concernées | Rôle dans Liar's Deck |
+| Patron | Classes | Pourquoi ici |
 | :--- | :--- | :--- |
-| **Singleton** | `GestionnaireScores`, `ConfigurationJeu` | Garantir une instance unique et centralisée pour la gestion du fichier `scores.csv` (évite les conflits d'écriture) et les paramètres globaux de la partie. |
-| **Stratégie** | `StrategieIA`, `StrategiePrudente`, `StrategieBluffeuse`, `StrategieCalculatrice`, `BotIA` | Permettre aux bots IA d'adopter des personnalités différentes et interchangeables dynamiquement (`setStrategie(...)`) sans modifier la classe `BotIA`. |
-| **Composition (Composite)** | `ComposantCarte`, `Carte`, `LotCartes` | Traiter uniformément une carte individuelle (`Carte`) et un ensemble de cartes (`LotCartes` : paquet, main ou pli) via les méthodes `estValidePour(Rang)`, `compter()` et `afficher()`. *(Note : l'agrégation/composition objet classique est également présente via `Joueur` qui possède un `Barillet` et un `LotCartes`.)* |
-| **Observateur** | `SujetObservable`, `Observateur`, `EvenementJeu`, `Partie`, `VueConsole`, `JournalFichier` | Découpler le moteur `Partie` de ses sorties. Plusieurs observateurs indépendants (`VueConsole` et `JournalFichier`) réagissent automatiquement aux événements de jeu sans dépendance du modèle vers l'UI. |
+| **Composite** | `ComposantCarte` (composant), `Carte` (feuille), `LotCartes` (composite) | La pile contient des plis, qui contiennent des cartes. `compter()`, `estValidePour()` et `getCartes()` s'appliquent récursivement à tous les niveaux. |
+| **Stratégie** | `StrategieIA`, `StrategiePrudente`, `StrategieBluffeuse`, `StrategieCalculatrice`, `BotIA` (contexte) | Chaque bot a sa personnalité. Après 3 clics survécus, il devient prudent grâce à `setStrategie()`, sans changer de classe. |
+| **Observateur** | `SujetObservable`, `Observateur`, `EvenementJeu`, `Partie`, `VueConsole`, `JournalFichier` | `Partie` annonce les événements sans savoir qui l'écoute. Les événements portent des données, jamais du texte. |
+| **Singleton** | `GestionnaireScores`, `ConfigurationJeu` | Un seul point d'accès au fichier des scores et aux paramètres. |
 
-> **Note pédagogique (Patron Composition) :** le cahier des charges mentionne « Composition » parmi les patrons GoF. L'implémentation adopte le patron **Composite** (`ComposantCarte` / `Carte` / `LotCartes`) tout en respectant la **composition objet** (`Joueur` composé d'un `Barillet` et d'un `LotCartes`), couvrant ainsi les deux interprétations possibles lors de l'évaluation. *(À confirmer si besoin auprès de R. Aberbour / Mr. Essid.)*
+> **« Composition » :** l'énoncé est compris comme le patron **Composite**. La composition objet est également présente : un `Joueur` est composé d'un `Barillet` et d'une main (`LotCartes`).
 
-### 3.4 Diagramme de classes UML (MVC + Patrons)
+### 3.4 Comportement des bots
+
+Les stratégies reçoivent un objet `InfosTour`, qui contient uniquement ce qu'un vrai joueur verrait. Le contenu du dernier pli n'y figure pas.
+
+| Stratégie | Pose | Accuse |
+| :--- | :--- | :--- |
+| **Prudente** | Honnête si possible, sinon bluffe avec 1 carte | Si la probabilité que le pli soit honnête est inférieure à 10 % |
+| **Bluffeuse** | Bluffe 60 % du temps avec 1 à 3 cartes | 20 % du temps, à l'instinct |
+| **Calculatrice** | Honnête si possible, sinon bluffe avec 1 carte | Si cette probabilité est inférieure à 35 % |
+
+La probabilité est celle que l'auteur ait reçu assez de cartes valides pour remplir son pli (loi hypergéométrique), compte tenu des cartes que le bot connaît.
+
+### 3.5 Diagramme de classes
 
 ```mermaid
 classDiagram
-    %% ===== ARCHITECTURE MVC =====
-    class ControleurJeu {
-        -Partie partie
-        -VueConsole vue
-        +lancer() void
-        +demarrerNouvellePartie() void
-        +gererTourHumain() void
+    direction TB
+
+    namespace Controleur {
+        class ControleurJeu {
+            -VueJeu vue
+            -Observateur journal
+            -Random hasard
+            +lancer() void
+        }
     }
 
-    class VueConsole {
-        +actualiser(EvenementJeu evt) void
-        +afficherMenu() void
-        +demanderAction() int
+    namespace Vue {
+        class VueJeu {
+            <<interface>>
+            +demanderChoixMenu() ChoixMenu
+            +demanderAction(InfosTour) DecisionTour
+            +demanderRejouer() boolean
+            +demanderPseudo(String) String
+            +demanderDelai(int) int
+            +afficherClassement(List~Score~) void
+            +afficherErreur(String) void
+            +setDelai(int) void
+        }
+        class VueConsole {
+            -Scanner clavier
+            -PrintStream ecran
+            -int delaiMs
+            +actualiser(EvenementJeu) void
+        }
     }
 
-    class JournalFichier {
-        -String cheminFichier
-        +actualiser(EvenementJeu evt) void
+    namespace Modele_Observateur {
+        class Observateur {
+            <<interface>>
+            +actualiser(EvenementJeu) void
+        }
+        class SujetObservable {
+            <<abstract>>
+            -List~Observateur~ observateurs
+            +ajouterObservateur(Observateur) void
+            +retirerObservateur(Observateur) void
+            #notifierObservateurs(EvenementJeu) void
+        }
+        class EvenementJeu {
+            <<interface>>
+            PartieDemarree
+            MancheCommencee
+            PliPose
+            Accusation
+            PliRevele
+            TirBarillet
+            PartieTerminee
+        }
     }
 
-    %% ===== PATRON OBSERVATEUR =====
-    class Observateur {
-        <<interface>>
-        +actualiser(EvenementJeu evt) void
+    namespace Modele_Jeu {
+        class Partie {
+            -List~Joueur~ joueurs
+            -Table table
+            -int indiceCourant
+            -int numeroManche
+            +demarrer() void
+            +jouerCartes(List~Carte~) void
+            +accuser() void
+            +estTerminee() boolean
+            +doitAccuser() boolean
+            +getJoueurCourant() Joueur
+            +getInfosTour() InfosTour
+        }
+        class Table {
+            -Rang carteCible
+            -LotCartes pile
+            -LotCartes dernierPli
+            -Joueur auteurDernierPli
+            +nouvelleManche(Rang) void
+            +poserPli(Joueur, LotCartes) void
+            +dernierPliHonnete() boolean
+        }
     }
 
-    class SujetObservable {
-        <<abstract>>
-        -List~Observateur~ observateurs
-        +ajouterObservateur(Observateur o) void
-        +retirerObservateur(Observateur o) void
-        #notifierObservateurs(EvenementJeu evt) void
+    namespace Modele_Composite {
+        class ComposantCarte {
+            <<interface>>
+            +compter() int
+            +estValidePour(Rang) boolean
+            +getCartes() List~Carte~
+        }
+        class Carte {
+            -Rang rang
+            +getRang() Rang
+        }
+        class LotCartes {
+            -List~ComposantCarte~ elements
+            +creerPaquet()$ LotCartes
+            +ajouter(ComposantCarte) void
+            +retirer(ComposantCarte) boolean
+            +melanger(Random) void
+        }
+        class Rang {
+            <<enumeration>>
+            ROI
+            DAME
+            AS
+            JOKER
+        }
     }
 
-    class EvenementJeu {
-        -String type
-        -String message
+    namespace Modele_Joueurs {
+        class Joueur {
+            <<abstract>>
+            -String nom
+            -LotCartes main
+            -LotCartes cartesPosees
+            -Barillet barillet
+            -boolean vivant
+            +estHumain()* boolean
+            +poser(List~Carte~) LotCartes
+            +tirerBarillet() boolean
+        }
+        class JoueurHumain
+        class BotIA {
+            -StrategieIA strategie
+            -StrategieIA strategieDePeur
+            +choisirAction(InfosTour) DecisionTour
+            +setStrategie(StrategieIA) void
+        }
+        class Barillet {
+            -int chambreBalle
+            -int positionActuelle
+            +tirer() boolean
+            +getTirs() int
+        }
     }
 
-    SujetObservable o-- "*" Observateur
-    Observateur <|.. VueConsole
+    namespace Modele_Strategie {
+        class StrategieIA {
+            <<interface>>
+            +deciderAction(InfosTour) DecisionTour
+        }
+        class StrategieBase {
+            <<abstract>>
+            #veutAccuser(InfosTour)* boolean
+            #choisirCartes(InfosTour)* List~Carte~
+        }
+        class StrategiePrudente
+        class StrategieBluffeuse
+        class StrategieCalculatrice
+        class InfosTour {
+            <<record>>
+        }
+        class DecisionTour {
+            <<record>>
+        }
+    }
+
+    namespace Modele_Persistance {
+        class GestionnaireScores {
+            <<singleton>>
+            -GestionnaireScores INSTANCE$
+            +getInstance()$ GestionnaireScores
+            +enregistrerPartie(String, boolean) void
+            +chargerClassement() List~Score~
+        }
+        class ConfigurationJeu {
+            <<singleton>>
+            -ConfigurationJeu INSTANCE$
+            -String pseudo
+            -int delaiMs
+            +getInstance()$ ConfigurationJeu
+        }
+        class JournalFichier {
+            -Path fichier
+            +actualiser(EvenementJeu) void
+        }
+    }
+
+    ControleurJeu --> VueJeu
+    ControleurJeu ..> Partie
+    ControleurJeu --> GestionnaireScores
+    ControleurJeu --> ConfigurationJeu
+    ControleurJeu --> Observateur
+
+    Observateur <|-- VueJeu
+    VueJeu <|.. VueConsole
     Observateur <|.. JournalFichier
-    Observateur ..> EvenementJeu
-
-    %% ===== MODELE : JEU & TABLE =====
-    class Partie {
-        -Table table
-        -List~Joueur~ joueurs
-        +demarrer() void
-        +jouerCartes(Joueur j, LotCartes pli) void
-        +accuserMenteur(Joueur accusateur) void
-    }
-
-    class Table {
-        -Rang carteCible
-        -LotCartes dernierPli
-        -Joueur dernierJoueur
-        +nouvelleManche() void
-        +verifierDernierPli() boolean
-    }
-
+    SujetObservable o-- "*" Observateur
+    SujetObservable ..> EvenementJeu
     SujetObservable <|-- Partie
+
     Partie *-- "1" Table
-    Partie *-- "4" Joueur
-    ControleurJeu --> Partie
-    ControleurJeu --> VueConsole
-
-    %% ===== PATRON COMPOSITION (COMPOSITE) =====
-    class ComposantCarte {
-        <<interface>>
-        +estValidePour(Rang cible) boolean
-        +compter() int
-        +afficher() String
-    }
-
-    class Carte {
-        -Rang rang
-        +estValidePour(Rang cible) boolean
-        +compter() int
-        +afficher() String
-    }
-
-    class LotCartes {
-        -List~ComposantCarte~ elements
-        +ajouter(ComposantCarte c) void
-        +melanger() void
-        +estValidePour(Rang cible) boolean
-        +compter() int
-        +afficher() String
-    }
+    Partie o-- "2..4" Joueur
+    Partie ..> InfosTour
+    Table *-- "1" LotCartes
 
     ComposantCarte <|.. Carte
     ComposantCarte <|.. LotCartes
     LotCartes o-- "*" ComposantCarte
-
-    %% ===== JOUEURS & BARILLET =====
-    class Joueur {
-        <<abstract>>
-        #String nom
-        #boolean vivant
-        #LotCartes main
-        #Barillet barillet
-        +estVivant() boolean
-        +tirerBarillet() boolean
-    }
-
-    class JoueurHumain
-    class BotIA {
-        -StrategieIA strategie
-        +choisirAction(Table t) DecisionTour
-        +setStrategie(StrategieIA s) void
-    }
-
-    class Barillet {
-        -int chambreBalle
-        -int positionActuelle
-        +tirer() boolean
-    }
+    Carte --> Rang
 
     Joueur <|-- JoueurHumain
     Joueur <|-- BotIA
     Joueur *-- "1" Barillet
-    Joueur *-- "1" LotCartes
+    Joueur *-- "2" LotCartes
 
-    %% ===== PATRON STRATEGIE =====
-    class StrategieIA {
-        <<interface>>
-        +deciderAction(BotIA bot, Table table) DecisionTour
-    }
-
-    class StrategiePrudente {
-        +deciderAction(BotIA bot, Table table) DecisionTour
-    }
-    class StrategieBluffeuse {
-        +deciderAction(BotIA bot, Table table) DecisionTour
-    }
-    class StrategieCalculatrice {
-        +deciderAction(BotIA bot, Table table) DecisionTour
-    }
-
-    StrategieIA <|.. StrategiePrudente
-    StrategieIA <|.. StrategieBluffeuse
-    StrategieIA <|.. StrategieCalculatrice
-    BotIA o-- "1" StrategieIA
-
-    %% ===== PATRON SINGLETON =====
-    class GestionnaireScores {
-        -GestionnaireScores instance$
-        -GestionnaireScores()
-        +getInstance()$ GestionnaireScores
-        +enregistrerVictoire(String nomJoueur) void
-        +chargerClassement() List~String~
-    }
-
-    class ConfigurationJeu {
-        -ConfigurationJeu instance$
-        -int nbJoueurs
-        -ConfigurationJeu()
-        +getInstance()$ ConfigurationJeu
-    }
-
-    Partie ..> GestionnaireScores
-    Partie ..> ConfigurationJeu
+    BotIA o-- "2" StrategieIA
+    StrategieIA <|.. StrategieBase
+    StrategieBase <|-- StrategiePrudente
+    StrategieBase <|-- StrategieBluffeuse
+    StrategieBase <|-- StrategieCalculatrice
+    StrategieIA ..> InfosTour
+    StrategieIA ..> DecisionTour
 ```
 
 ---
 
-## 4. Stockage et Persistance
+## 4. Stockage
 
-- **En mémoire :** pendant la partie, `Partie`, `Table`, `LotCartes` et `Barillet` maintiennent l'état courant des manches, mains et éliminations.
-- **Sur fichier :**
-  - `data/scores.csv` (géré par le Singleton `GestionnaireScores`) : stocke les statistiques/victoires des joueurs (format ex. `nom,victoires,parties_jouees`) et alimente le classement au menu principal.
-  - `data/historique.txt` (géré par l'observateur `JournalFichier`) : conserve une trace horodatée de chaque manche, accusation et tir de barillet.
-
----
-
-## 5. Répartition du travail (Équipe de 4)
-
-### 5.1 Distribution des rôles
-
-| Membre | Responsabilité principale | Packages / Fichiers attribués |
-| :--- | :--- | :--- |
-| **Membre 1 — Noyau Cartes, Joueurs & Barillet** | Patron Composite, entités `Joueur`, mécanique de roulette `Barillet`. | `model/cards/**`, `model/player/Barillet.java`, `Joueur.java`, `JoueurHumain.java` |
-| **Membre 2 — Moteur de Jeu & Observateur** | Patron Observateur, règles de `Table` et `Partie` (distribution, tours, anti-blocage, victoire). | `model/observer/**`, `model/game/**` |
-| **Membre 3 — IA & Persistance (Singletons)** | Patrons Stratégie (3 personnalités IA) et Singleton (`GestionnaireScores`, `ConfigurationJeu`). | `model/strategy/**`, `model/player/BotIA.java`, `model/persistence/**` |
-| **Membre 4 — Vue Console, Logs & Contrôleur** | Architecture MVC côté UI/Contrôleur : affichage terminal, écriture de `historique.txt`, saisies sécurisées. | `view/**`, `controller/**`, `Main.java` |
-
-### 5.2 Planning sur 4 semaines (Échéance : 31/12/2026)
-
-- **Semaine 1 (01/12 – 07/12) — Conception & Contrats :**
-  - Finaliser les interfaces partagées (`ComposantCarte`, `StrategieIA`, `Observateur`, `SujetObservable`, `EvenementJeu`).
-  - Initialiser le dépôt Git et figer le diagramme de classes UML.
-- **Semaine 2 (08/12 – 14/12) — Développement en parallèle :**
-  - Chaque membre implémente ses classes et teste unitairement ses composants.
-- **Semaine 3 (15/12 – 21/12) — Intégration MVC & Tests :**
-  - Assemblage complet dans `Main.java`, tests des cas limites (`Joker`, main vide, règle anti-blocage à 1 joueur, persistance `scores.csv` / `historique.txt`).
-- **Semaine 4 (22/12 – 30/12) — Documentation & Rapport :**
-  - Rédaction de la Javadoc sur toutes les classes/méthodes publiques.
-  - Finalisation du rapport (1. Présentation, 2. Besoins fonctionnels, 3. Diagramme de classes UML, 4. Code source documenté).
-  - Livraison au plus tard le **31/12/2026**.
+- **En mémoire :** l'état de la partie (`Partie`, `Table`, `Joueur`) et les paramètres (`ConfigurationJeu`).
+- **`data/scores.csv`** (`GestionnaireScores`) : `pseudo,victoires,parties_jouees`. Seuls les humains y figurent et les lignes abîmées sont ignorées.
+- **`data/historique.txt`** (`JournalFichier`) : une ligne horodatée par événement.
 
 ---
 
-## 6. Compilation et Exécution (Java Console)
+## 5. Compilation et exécution
 
-Une fois les fichiers sources créés sous `src/`, compiler et exécuter depuis la racine du projet (`tp-GL/`) :
+Prérequis : **JDK 21** ou plus récent. Aucune bibliothèque externe.
+
+Sous Windows, double-cliquer sur `run.bat` pour jouer et lancer `test.bat` pour les tests. Sous Linux ou macOS :
 
 ```bash
-# Création du dossier de sortie et compilation
-mkdir -p out data
-javac -d out $(find src -name "*.java")
-
-# Lancement du jeu
-java -cp out com.liarsdeck.Main
+javac -encoding UTF-8 -d out -sourcepath src src/com/liarsdeck/Main.java
+java -Dstdout.encoding=UTF-8 -cp out com.liarsdeck.Main
 ```
 
 ---
 
-## 7. Checklist des livrables attendus
+## 6. Livrables
 
-- [ ] Application fonctionnelle en Java (mode console, sans crash sur saisie invalide).
-- [ ] Respect strict du modèle MVC (aucun affichage dans `model/`).
-- [ ] Mise en œuvre vérifiable des 4 patrons : **Singleton**, **Stratégie**, **Composition (Composite)**, **Observateur**.
-- [ ] Persistance fonctionnelle sur fichiers (`data/scores.csv`, `data/historique.txt`).
-- [ ] Rapport de projet complet :
-  - Présentation de l'application
-  - Spécification des besoins fonctionnels
-  - Diagramme de classes illustrant le modèle MVC et les 4 patrons de conception
-  - Code source documenté (Javadoc + commentaires pertinents)
+1. Application Java fonctionnelle, avec Javadoc et tests
+2. Rapport de projet :
+   - présentation de l'application
+   - spécification des besoins fonctionnels
+   - diagramme de classes (MVC et patrons)
+   - code source documenté
+3. Bonus éventuel : interface Swing
